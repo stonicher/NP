@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Case Battles</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@600;800&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful arcade boss rush, but the clinical text reads like a calm, legible chart.
+   IDEA: a clinic exam room turned battle arena; each case is a pharmacy label you answer.
+   PICTURE: a big hand-drawn SVG monster per topic, bobbing in an exam room with curtain and HP bar.
+   COLOUR and TYPE: scrub blue band, crash-cart red accent, pill yellow for damage; Rubik 800 + Atkinson Hyperlegible.
+   LAYOUT: boss map grid; battle = arena left, case card right (stacked under 860px). */
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f9fd,#0d1622);--card:light-dark(#ffffff,#152233);--ink:light-dark(#10202f,#e8f0f8);--mute:light-dark(#4d6074,#9fb3c8);
+--line:light-dark(#d5e1ee,#24374d);--scrub:light-dark(#2a64ad,#1d4f8a);--scrub2:light-dark(#dbe9f7,#1a2c42);
+--red:light-dark(#d8312f,#ff5a52);--pill:#ffc83a;--ok:light-dark(#11804f,#3fd18c);--okbg:light-dark(#e3f6ec,#123526);--badbg:light-dark(#fde7e6,#3a1818)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.disp{font-family:Rubik,system-ui,sans-serif;font-weight:800;line-height:1.08;text-wrap:balance;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--pill);outline-offset:2px}
+.top{background:var(--scrub);color:#fff;padding:14px max(4vw,16px);display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between}
+.top h1{font-size:clamp(26px,4vw,36px);letter-spacing:-.5px}.top h1 b{color:var(--pill)}
+.top .tag{font-size:15px;opacity:.9}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:6px 14px;font-weight:700;font-size:15px;white-space:nowrap;min-height:40px;display:inline-flex;align-items:center}
+button.chip:hover{background:rgba(255,255,255,.24)}
+main{max-width:1240px;margin:0 auto;padding:clamp(18px,3vw,36px) max(4vw,16px) 48px}
+.lead{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;margin-bottom:20px}
+.lead h2{font-size:clamp(28px,4vw,42px)}.lead p{margin:6px 0 0;color:var(--mute);max-width:62ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.boss{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px 14px;text-align:left;display:grid;grid-template-columns:72px minmax(0,1fr);gap:4px 12px;align-items:center;transition:transform .15s,box-shadow .15s;min-height:104px}
+.boss:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(16,32,47,.12)}
+.boss svg{width:72px;height:72px;grid-row:span 3}
+.boss .n{font:800 17px/1.15 Rubik,sans-serif}.boss .t{font-size:14px;color:var(--mute)}
+.boss .s{font-size:13px;font-weight:700}.boss .s.won{color:var(--ok)}
+.boss.final{grid-column:1/-1;background:linear-gradient(90deg,var(--card),var(--scrub2))}
+.battle{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:22px;align-items:start}
+@media(max-width:860px){.battle{grid-template-columns:minmax(0,1fr)}}
+.arena{position:relative;border-radius:22px;overflow:hidden;min-height:420px;border:1px solid var(--line);
+background:linear-gradient(180deg,var(--wall,#fde3e1) 0 68%,light-dark(#c9d6e3,#203247) 68% 70%,light-dark(#e7eef5,#182738) 70%)}
+.arena::before{content:"";position:absolute;top:0;left:0;width:22%;height:68%;background:repeating-linear-gradient(90deg,light-dark(#9fc4e6,#2b4a6d) 0 14px,light-dark(#b9d5ee,#335781) 14px 28px);box-shadow:4px 0 0 rgba(0,0,0,.05);border-bottom-right-radius:18px}
+.arena::after{content:"";position:absolute;top:10px;left:0;width:24%;height:6px;background:light-dark(#7b8a99,#5c6f84);border-radius:3px}
+.hud{position:absolute;inset:14px 14px auto auto;width:min(62%,320px);z-index:2;background:var(--card);border-radius:14px;padding:8px 12px;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+.hud .nm{font:800 16px/1.2 Rubik,sans-serif}.hud .tp{font-size:13px;color:var(--mute)}
+.bar{height:14px;border-radius:7px;background:light-dark(#e6ecf2,#0c1520);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--red),#ff8a5b);transition:width .5s ease;border-radius:7px}
+.monster{position:absolute;left:50%;bottom:6%;width:min(68%,300px);transform:translateX(-50%);z-index:1}
+.monster svg{width:100%;height:auto;display:block;animation:bob 2.6s ease-in-out infinite}
+.monster.hit svg{animation:hit .45s ease}.monster.down svg{animation:down .9s ease forwards}
+@keyframes bob{50%{transform:translateY(-8px) scale(1.01,.99)}}
+@keyframes hit{20%{transform:translateX(-14px) rotate(-6deg);filter:brightness(1.8)}50%{transform:translateX(12px) rotate(5deg)}80%{transform:translateX(-5px)}}
+@keyframes down{to{transform:translateY(40%) rotate(80deg) scale(.7);opacity:.15}}
+.say{position:absolute;left:14px;top:84px;z-index:3;max-width:min(58%,260px);background:var(--card);border-radius:16px 16px 16px 4px;padding:8px 12px;font-size:15px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+.pop{position:absolute;left:50%;top:38%;z-index:4;font:800 34px Rubik,sans-serif;color:var(--pill);-webkit-text-stroke:2px #10202f;pointer-events:none;animation:pop 1s ease forwards}
+.pop.bad{color:var(--red);-webkit-text-stroke:2px #fff}
+@keyframes pop{from{transform:translate(-50%,10px) scale(.6);opacity:0}25%{opacity:1;transform:translate(-50%,-10px) scale(1.1)}to{transform:translate(-50%,-60px);opacity:0}}
+.me{position:absolute;left:14px;bottom:12px;z-index:3;display:flex;gap:6px;align-items:center;background:var(--card);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:700}
+.me svg{width:22px;height:22px}.me .gone{opacity:.2}
+.case{background:var(--card);border:1px solid var(--line);border-radius:22px;overflow:hidden}
+.rx{background:var(--scrub2);padding:10px 18px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px;font-weight:700;color:var(--mute)}
+.rx b{color:var(--ink)}
+.cbody{padding:18px}
+.q{font-size:clamp(17px,1.6vw,19px);margin:0 0 16px}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:12px;align-items:flex-start;text-align:left;background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:12px 14px;min-height:52px;font-size:16px;transition:border-color .15s,background .15s}
+.opt:hover:not(:disabled){border-color:var(--scrub)}
+.opt .k{flex:none;width:28px;height:28px;border-radius:8px;background:var(--scrub);color:#fff;font:800 15px/28px Rubik,sans-serif;text-align:center}
+.opt:disabled{cursor:default}
+.opt.right{border-color:var(--ok);background:var(--okbg)}.opt.right .k{background:var(--ok)}
+.opt.wrong{border-color:var(--red);background:var(--badbg)}.opt.wrong .k{background:var(--red)}
+.opt.dim{opacity:.55}
+.fb{margin-top:16px;border-radius:14px;padding:14px 16px;border:1px solid var(--line)}
+.fb h3{font-size:19px;margin-bottom:6px}.fb.good h3{color:var(--ok)}.fb.bad h3{color:var(--red)}
+.fb p{margin:0 0 8px}.src{font-size:14px;color:var(--mute)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.btn{border:0;border-radius:12px;padding:12px 20px;min-height:48px;font:800 16px Rubik,sans-serif;background:var(--scrub);color:#fff}
+.btn.alt{background:transparent;border:2px solid var(--line);color:var(--ink)}
+.btn.red{background:var(--red)}
+.result{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:24px;align-items:start}
+@media(max-width:760px){.result{grid-template-columns:minmax(0,1fr)}}
+.trophy{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px;text-align:center}
+.trophy svg{width:min(220px,70%);height:auto}
+.trophy h2{font-size:clamp(28px,4vw,40px);margin:8px 0}
+.big{font:800 clamp(34px,6vw,52px)/1 Rubik,sans-serif;color:var(--scrub)}
+.miss{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--red);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.miss .who{font-size:13px;font-weight:700;color:var(--mute)}
+.miss .ans{font-weight:700;color:var(--ok)}
+.miss p{margin:6px 0}
+.note{margin-top:28px;font-size:14px;color:var(--mute);border-top:1px solid var(--line);padding-top:14px;max-width:80ch}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:18px;color:var(--mute)}
+@media(max-width:600px){.arena{min-height:300px}.monster{width:min(58%,220px)}.say{top:78px;font-size:14px}.hud{width:62%}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div><h1>Case <b>Battles</b></h1><div class="tag">NP pharmacology boss rush</div></div>
+  <div class="chips"><button class="chip" id="toMap" type="button">Bosses</button><button class="chip" id="toMiss" type="button">Missed cases <span id="missN">&nbsp;0</span></button><span class="chip" id="total">Score 0</span></div>
+</header>
+<main>
+  <section id="map" class="scr">
+    <div class="lead"><div><h2>Pick your boss</h2><p>Each boss is five short patient cases. Each right answer knocks off a quarter of its health, so four of five wins; each wrong one costs a heart, and three misses ends the fight. Three right in a row starts a critical streak.</p></div></div>
+    <div class="grid" id="grid"></div>
+  </section>
+  <section id="fight" class="scr" hidden>
+    <div class="battle">
+      <div class="arena" id="arena">
+        <div class="hud"><div class="nm" id="bName"></div><div class="tp" id="bTopic"></div><div class="bar"><i id="hp"></i></div></div>
+        <div class="say" id="say"></div>
+        <div class="monster" id="mon"></div>
+        <div class="me" id="me"></div>
+      </div>
+      <div class="case">
+        <div class="rx"><span>Case <b id="cNo"></b> of 5</span><span>Score <b id="cScore">0</b></span><span>Streak <b id="cStreak">0</b></span></div>
+        <div class="cbody"><p class="q" id="q"></p><div class="opts" id="opts"></div><div id="fb"></div></div>
+      </div>
+    </div>
+  </section>
+  <section id="done" class="scr" hidden><div class="result" id="res"></div></section>
+  <section id="misses" class="scr" hidden>
+    <div class="lead"><div><h2>Missed cases</h2><p>Every case you have missed, with the answer and why. A case drops off this list once you get it right in a later fight.</p></div><button class="btn alt" id="clr" type="button">Clear list</button></div>
+    <div id="mList"></div>
+  </section>
+  <p class="note">A study aid built from public guidance (FDA labels, ACC/AHA, ADA, GINA, GOLD, IDSA, CDC, ACOG, AGS Beers and others) as of late 2026. Patients are fictional. Guidelines change and local practice varies, so it is not clinical guidance; check current sources before treating anyone.</p>
+</main>
+<script>
+{
+const B=[
+{id:"bp",n:"Count Pressura",t:"Hypertension",c:"#d6453d",w:"#fde3e1",sh:"tall",e:2,f:"horns",
+intro:"I am Count Pressura. Your cuff cannot contain me!",win:"Count Pressura settles to 118/76 and takes a nap.",lose:"Count Pressura spikes to 190/110. Rest up and try again.",cs:[
+["Mr. R, 54, has home readings averaging 156/98 after three months of lifestyle changes. No diabetes, kidney or heart disease. Best way to start drug therapy?",["Two first-line drugs from different classes, ideally in one pill (e.g., ACE inhibitor plus thiazide-type diuretic)","Atenolol alone","Hydralazine alone","Recheck in 6 months before any medication"],"Stage 2 hypertension (140/90 or higher) usually needs two first-line drugs from different classes to reach goal, and a single-pill combination helps adherence. First-line classes are thiazide-type diuretics, ACE inhibitors or ARBs, and dihydropyridine CCBs. Beta-blockers are not first-line without a reason like heart failure or a prior MI.","ACC/AHA hypertension guideline"],
+["Ms. T, 61, has type 2 diabetes, BP 142/88 and a urine albumin-to-creatinine ratio of 320 mg/g. Which first agent fits best?",["An ACE inhibitor or ARB, titrated to the highest tolerated dose","Amlodipine","Hydrochlorothiazide","Metoprolol succinate"],"With albuminuria, an ACE inhibitor or ARB lowers BP and slows kidney disease. Titrate to the highest tolerated dose and watch potassium and creatinine.","ADA Standards of Care; KDIGO"],
+["Mr. L takes lisinopril 40 mg daily and his BP is still 146/90. A colleague suggests adding losartan. Better add-on?",["Add amlodipine or a thiazide-type diuretic","Add losartan","Add losartan and spironolactone","Raise lisinopril to 80 mg"],"An ACE inhibitor plus an ARB raises the risk of hyperkalemia and kidney injury without better outcomes (ONTARGET). Add a drug from another first-line class. The lisinopril label notes doses above 40 mg do not seem to add effect.","ACC/AHA; ONTARGET trial; FDA lisinopril labeling"],
+["Two weeks after starting lisinopril, Mrs. K, 48, calls with swelling of her lips and tongue. Right plan?",["Stop it, get urgent care, and never restart any ACE inhibitor","Switch to enalapril at a low dose","Continue lisinopril and add cetirizine","Halve the lisinopril dose"],"ACE inhibitor angioedema is a bradykinin class effect, so antihistamines do not prevent it and every ACE inhibitor is off the table afterward. Airway swelling is an emergency. An ARB can be considered later with caution; cross-reaction is uncommon but possible.","FDA ACE inhibitor labeling; ACC/AHA"],
+["You start Mr. D, 66, on lisinopril. Which monitoring belongs on the plan?",["Check potassium and creatinine in about 1 to 2 weeks","No labs unless he has symptoms","A lipid panel in 3 months","Liver enzymes monthly"],"ACE inhibitors and ARBs can raise potassium and creatinine. Recheck a basic metabolic panel 1 to 2 weeks after starting or raising the dose. A small creatinine rise (up to about 30%) is expected; more than that, or high potassium, needs a closer look.","ACC/AHA hypertension guideline"]]},
+{id:"dm",n:"The Sugar Baron",t:"Diabetes",c:"#e39a2d",w:"#fff0d6",sh:"wide",e:2,f:"crown",
+intro:"Pour me another syrup, peasant!",win:"The Sugar Baron's A1c drops to 6.9%. He swears off sweet tea.",lose:"The Sugar Baron jams your glucose meter. Try again.",cs:[
+["Mr. P, 52, has new type 2 diabetes with an A1c of 7.8%. eGFR 85, no heart, kidney or heart failure issues. Best first drug alongside lifestyle changes?",["Metformin","Glyburide","Basal insulin glargine","Pioglitazone"],"Metformin is effective, cheap, weight-neutral and rarely causes low sugars, so it stays the usual first choice when no heart, kidney or HF indication points elsewhere. Insulin is for very high glucose or catabolic symptoms; glyburide carries high hypoglycemia risk.","ADA Standards of Care"],
+["Mrs. G, 64, has type 2 diabetes on metformin (A1c 7.6%) and heart failure with an EF of 30%. Best add-on?",["An SGLT2 inhibitor such as empagliflozin or dapagliflozin","Pioglitazone","Saxagliptin","Glipizide"],"SGLT2 inhibitors cut HF hospitalization and cardiovascular death in HFrEF regardless of A1c. Pioglitazone causes fluid retention and has a boxed warning in heart failure, and saxagliptin raised HF hospitalization in a large trial.","ADA Standards of Care; ACC/AHA/HFSA heart failure guideline"],
+["Mr. B, 71, has taken metformin for years. His eGFR is now 28 and stable. What happens to the metformin?",["Stop it","Continue the full dose","Halve the dose and continue","Switch to the extended-release form"],"Metformin is contraindicated below an eGFR of 30 because of lactic acidosis risk. Starting it at an eGFR of 30 to 45 is not recommended, and people already on it at that level need a benefit and risk review.","FDA metformin labeling"],
+["Mr. H, 58, had an MI last year. He has type 2 diabetes on metformin with an A1c of 7.4%. Which add-on has proven cardiovascular benefit?",["Semaglutide (a GLP-1 receptor agonist)","Sitagliptin","Glipizide","Acarbose"],"With established ASCVD, ADA recommends a GLP-1 receptor agonist or SGLT2 inhibitor with proven cardiovascular benefit, whatever the A1c. Semaglutide, liraglutide and dulaglutide cut major cardiovascular events in outcome trials; DPP-4 inhibitors were neutral.","ADA Standards of Care"],
+["Mrs. O, 67, has taken metformin for 9 years and now has numbness in both feet. Which lab is worth checking?",["Vitamin B12","Serum lactate","TSH alone","Lipase"],"Long-term metformin is linked to vitamin B12 deficiency, which can cause or worsen peripheral neuropathy. ADA advises checking B12 periodically on metformin, especially with neuropathy or anemia.","ADA Standards of Care"]]},
+{id:"lip",n:"Lord Plaque",t:"Lipids",c:"#c9a227",w:"#fbf2cf",sh:"blob",e:1,f:"spikes",
+intro:"My arteries, my castle. Try and clear them!",win:"Lord Plaque's LDL melts away. The castle walls are clean.",lose:"Lord Plaque builds another wall. Regroup and try again.",cs:[
+["Ms. J, 45, has an LDL of 205 mg/dL. No diabetes, no ASCVD. Right move?",["Start a high-intensity statin (atorvastatin 40 to 80 mg or rosuvastatin 20 to 40 mg)","Start pravastatin 20 mg","Lifestyle only, recheck in a year","Start fenofibrate"],"An LDL of 190 mg/dL or higher calls for a high-intensity statin without a risk calculator, and it is worth thinking about familial hypercholesterolemia and screening relatives.","ACC/AHA cholesterol guideline"],
+["Mr. N, 50, has type 2 diabetes and an LDL of 110 mg/dL. No ASCVD. What fits best?",["Start at least a moderate-intensity statin","No statin until LDL passes 160","Ezetimibe alone","Fish oil supplements"],"Adults 40 to 75 with diabetes should take at least a moderate-intensity statin regardless of their 10-year risk score; more risk factors push toward high intensity.","ACC/AHA cholesterol guideline; ADA Standards of Care"],
+["Mrs. F takes simvastatin 40 mg. You are about to prescribe clarithromycin. Best plan?",["Hold the simvastatin during the course, or pick an antibiotic that does not interact","Continue both and check CK in a month","Lower simvastatin to 20 mg and continue","Switch the simvastatin to gemfibrozil"],"Clarithromycin is a strong CYP3A4 inhibitor that sharply raises simvastatin levels and the risk of myopathy and rhabdomyolysis. The simvastatin label lists strong CYP3A4 inhibitors as contraindicated.","FDA simvastatin labeling"],
+["Mr. W, 57, takes atorvastatin. His fasting triglycerides are 640 mg/dL. If a fibrate is needed, which is safer?",["Fenofibrate, plus cutting alcohol and tightening glucose control","Gemfibrozil","Gemfibrozil plus niacin","No action; triglycerides do not matter"],"Triglycerides of 500 mg/dL or more raise pancreatitis risk and need treatment, starting with causes like alcohol and uncontrolled diabetes. Gemfibrozil blocks statin metabolism and raises rhabdomyolysis risk, so fenofibrate is the fibrate to pair with a statin.","ACC/AHA cholesterol guideline; FDA labeling"],
+["You start Ms. A on rosuvastatin. Which follow-up is recommended?",["A lipid panel in 4 to 12 weeks to check response and adherence","CK every 3 months","Liver enzymes monthly","No follow-up labs"],"A lipid panel 4 to 12 weeks after starting or changing a statin shows response and adherence, then every 3 to 12 months. Routine CK is not needed without symptoms, and liver enzymes are checked at baseline and when clinically indicated.","ACC/AHA cholesterol guideline"]]},
+{id:"air",n:"The Wheezing Warlock",t:"Asthma and COPD",c:"#4f95d0",w:"#dfeefb",sh:"drop",e:2,f:"hat",
+intro:"Hehh... hehh... I shall steal your breath!",win:"The Wheezing Warlock's peak flow hits 100%. He takes up jogging.",lose:"The Warlock casts bronchospasm. Catch your breath and retry.",cs:[
+["Ms. E, 24, has asthma symptoms about twice a month and uses albuterol only. Best regimen?",["As-needed low-dose budesonide-formoterol","Keep albuterol alone","Montelukast as the only controller","Daily oral prednisone"],"GINA no longer recommends SABA-only treatment for adults and teens because it raises the risk of severe attacks. As-needed low-dose ICS-formoterol cuts them. Montelukast carries a boxed warning for neuropsychiatric effects.","GINA"],
+["Mr. C, 66, has new COPD, gets breathless walking on level ground (mMRC 2), and had no exacerbations last year. Best starting maintenance?",["A LAMA plus LABA in one inhaler","An inhaled corticosteroid alone","Theophylline","Albuterol only, no maintenance"],"For symptomatic COPD without frequent exacerbations, GOLD recommends dual long-acting bronchodilators. An ICS alone is not recommended in COPD and adds pneumonia risk.","GOLD report"],
+["Mrs. V, 35, uses a low-dose inhaled steroid daily and still wakes with asthma twice a week. Which step up is safe?",["Low-dose budesonide-formoterol as both maintenance and reliever","Stop the steroid and use salmeterol alone","Add a second short-acting reliever","Stop all inhalers for a week to reset"],"Maintenance-and-reliever ICS-formoterol (MART) is a preferred GINA step 3 option. A LABA without an inhaled steroid is unsafe in asthma because it raises the risk of severe and fatal attacks.","GINA; FDA LABA labeling"],
+["Mr. Z, 40, uses fluticasone and has white plaques on his tongue and a hoarse voice. Best advice?",["Rinse and spit after each dose, use a spacer, and treat the thrush","Stop all asthma controllers","Switch to oral prednisone","Use the inhaler only on bad days"],"Thrush and hoarseness are local inhaled steroid effects. Rinsing and spitting and using a spacer with an MDI cut deposition in the mouth, and the thrush can be treated without dropping the controller.","GINA; FDA fluticasone labeling"],
+["Mrs. S, 70, has a COPD flare treated at home. Which steroid course fits current guidance?",["Prednisone 40 mg daily for 5 days","A 3-week prednisone taper","An inhaled steroid only","None; steroids are not used in COPD"],"GOLD recommends about 40 mg prednisone daily for 5 days; longer courses add side effects without better outcomes (REDUCE trial). Antibiotics are added when sputum turns purulent along with more breathlessness or sputum.","GOLD report"]]},
+{id:"inf",n:"The Bug Brigade",t:"Infections",c:"#4aa65a",w:"#e1f4e3",sh:"wide",e:3,f:"antenna",
+intro:"We are many. We are resistant-ish. Charge!",win:"The Bug Brigade surrenders. Antimicrobial stewardship wins the day.",lose:"The Bug Brigade multiplies. Try a different plan.",cs:[
+["Ms. M, 29, not pregnant, has dysuria and frequency for 2 days. No fever or flank pain, normal kidney function. Best choice?",["Nitrofurantoin 100 mg twice daily for 5 days","Ciprofloxacin for 7 days","Amoxicillin for 3 days","Nitrofurantoin for 14 days"],"For uncomplicated cystitis, IDSA first-line options are nitrofurantoin for 5 days, TMP-SMX for 3 days where local resistance is under 20%, or one dose of fosfomycin. Fluoroquinolones are held back because of FDA warnings about tendon, nerve and other serious effects.","IDSA cystitis guideline; FDA fluoroquinolone warnings"],
+["Mr. Q, 17, has fever, tonsillar exudate and a positive rapid strep test. No allergies. Best treatment?",["Amoxicillin or penicillin V for 10 days","Azithromycin for 5 days","Ciprofloxacin for 7 days","No antibiotic; it is viral"],"Penicillin or amoxicillin for 10 days stays first-line for group A strep, which has no penicillin resistance. Macrolides are for penicillin allergy, and resistance to them is rising.","IDSA pharyngitis guideline"],
+["Mrs. Y, 45, healthy, has had a cough for 10 days. Normal vitals and lung exam. She asks for a Z-Pak. Best plan?",["No antibiotic; supportive care, and explain the cough can last about 3 weeks","Azithromycin 5-day pack","Amoxicillin-clavulanate","Levofloxacin"],"Acute bronchitis in healthy adults is usually viral, and antibiotics do not shorten it. CDC advises supportive care and setting expectations that the cough can last around 3 weeks.","CDC antibiotic stewardship guidance"],
+["Mr. U, 38, no other illnesses, has community-acquired pneumonia and is well enough for outpatient care. No recent antibiotics. Best regimen?",["Amoxicillin 1 g three times daily","Levofloxacin","Cephalexin","One dose of IM ceftriaxone, then nothing"],"For healthy outpatients, ATS/IDSA recommend high-dose amoxicillin, doxycycline, or a macrolide only where pneumococcal macrolide resistance is under 25%. Respiratory fluoroquinolones are kept for people with comorbidities.","ATS/IDSA CAP guideline"],
+["Ms. X, 22, not pregnant, tests positive for chlamydia. Preferred treatment?",["Doxycycline 100 mg twice daily for 7 days","Azithromycin 1 g once is preferred","Ceftriaxone 500 mg IM alone","Metronidazole for 7 days"],"The 2021 CDC STI guidelines made 7 days of doxycycline the preferred regimen; azithromycin 1 g is the alternative and is used in pregnancy. Ceftriaxone treats gonorrhea, not chlamydia. Partners need treatment too.","CDC STI treatment guidelines"]]},
+{id:"ac",n:"The Clot Countess",t:"Anticoagulation",c:"#8e2b4f",w:"#f6dfe8",sh:"tall",e:2,f:"crown",
+intro:"Darling, I simply adore stasis.",win:"The Clot Countess dissolves dramatically. Fibrinolysis, darling.",lose:"The Countess throws a clot your way. Try again.",cs:[
+["Mrs. I, 70, takes warfarin with a stable INR of 2.5 and has uncomplicated cystitis. Normal kidney function. Which antibiotic interacts least?",["Nitrofurantoin","TMP-SMX","Ciprofloxacin","Metronidazole"],"TMP-SMX, fluoroquinolones and metronidazole can sharply raise the INR, with TMP-SMX among the worst. Nitrofurantoin and fosfomycin interact minimally. Any new antibiotic is still a good reason to check the INR sooner.","FDA warfarin labeling"],
+["Mr. R, 59, has a mechanical mitral valve. Which oral anticoagulant is appropriate?",["Warfarin","Apixaban","Dabigatran","Rivaroxaban"],"DOACs are not used with mechanical valves; dabigatran caused more clots and bleeding than warfarin in this group (RE-ALIGN). Warfarin remains the oral anticoagulant for mechanical valves.","ACC/AHA valvular heart disease guideline; FDA dabigatran labeling"],
+["Mrs. L, 72, has nonvalvular atrial fibrillation and hypertension. No bleeding history. Best stroke prevention?",["A DOAC such as apixaban","Aspirin 81 mg alone","No therapy needed","Warfarin, which is preferred over DOACs"],"Her CHA2DS2-VASc score is 3 (age 65 to 74, female, hypertension), which favors anticoagulation. DOACs are preferred over warfarin in nonvalvular AF, and aspirin alone is not recommended for stroke prevention.","ACC/AHA/ACCP/HRS atrial fibrillation guideline"],
+["Mr. E, 83, weighs 57 kg, has a creatinine of 1.1 mg/dL, and is starting apixaban for AF. Correct dose?",["2.5 mg twice daily","5 mg twice daily","10 mg twice daily for 7 days, then 5 mg","2.5 mg once daily"],"Apixaban for AF drops to 2.5 mg twice daily when two of these apply: age 80 or older, weight 60 kg or less, creatinine 1.5 mg/dL or higher. He meets age and weight. The 10 mg start is for treating VTE, not AF.","FDA apixaban labeling"],
+["Mrs. B's INR is 6.0 on warfarin. No bleeding. What now?",["Hold 1 to 2 doses, find the cause, recheck soon, resume at a lower dose","IV vitamin K 10 mg","Fresh frozen plasma","Continue the same dose"],"For an INR of 4.5 to 10 without bleeding, CHEST suggests holding warfarin rather than giving vitamin K routinely. Reversal is for major bleeding. Look for the cause: new drugs, diet changes, illness or dosing errors.","CHEST antithrombotic guideline"]]},
+{id:"mood",n:"The Gloom Golem",t:"Depression and anxiety",c:"#6c7a89",w:"#e5e9ee",sh:"blob",e:2,f:"cloud",
+intro:"Everything is gray. Including me. Literally.",win:"The Gloom Golem cracks a smile. Then a joke. It is a bad joke.",lose:"The Gloom Golem sighs heavily. Try again.",cs:[
+["Ms. D, 34, has moderate depression with anxious features. No medical problems, not pregnant. Best first medication?",["An SSRI such as sertraline or escitalopram","Alprazolam alone","Amitriptyline","Phenelzine"],"SSRIs are first-line for depression and generalized anxiety because they work and are safer in overdose. Benzodiazepines do not treat depression and carry dependence risk; tricyclics can be lethal in overdose; MAOIs bring diet and interaction burdens.","APA practice guideline; FDA labeling"],
+["Mr. J, 19, is starting sertraline for depression. Which plan matches the FDA boxed warning?",["Close follow-up in the first weeks, with family aware of warning signs","Prescribe 90 days and see him in 6 months","Avoid all antidepressants under age 25","Start at double the usual dose to work faster"],"Antidepressants carry a boxed warning for increased suicidal thinking in children, teens and young adults under 25, mostly in the first months or after dose changes. That calls for close monitoring and early follow-up, not avoiding treatment.","FDA antidepressant boxed warning"],
+["Mrs. H takes fluoxetine. Three days after starting tramadol she is agitated and sweaty, temp 38.6 C, with tremor, hyperreflexia and clonus. Most likely problem?",["Serotonin syndrome","Neuroleptic malignant syndrome","Anticholinergic toxicity","Opioid withdrawal"],"Tramadol adds serotonergic activity, and clonus, hyperreflexia, agitation and fever after a new serotonergic drug fit serotonin syndrome (Hunter criteria). Stop the serotonergic drugs and get urgent evaluation. NMS comes on more slowly with lead-pipe rigidity rather than clonus.","Hunter criteria; FDA tramadol labeling"],
+["Mr. K stopped paroxetine abruptly. Now he has dizziness, irritability and electric-shock sensations. Best explanation and fix?",["Discontinuation syndrome; restart and taper slowly","A new seizure disorder","Serotonin syndrome","A relapse that needs a second drug"],"Paroxetine's short half-life makes discontinuation symptoms common after a sudden stop. Restarting and tapering gradually usually resolves them. Fluoxetine's long half-life makes this least likely.","FDA paroxetine labeling; APA guideline"],
+["Ms. P, 26, has depression and a history of bulimia. She asks for bupropion because she heard it does not cause weight gain. Best response?",["Avoid it; bupropion is contraindicated with bulimia or anorexia because of seizure risk","Prescribe bupropion at the maximum dose","Prescribe it with a benzodiazepine","Bupropion is first-line here"],"Bupropion lowers the seizure threshold, and its label lists current or prior bulimia or anorexia nervosa and seizure disorders as contraindications. An SSRI fits better; fluoxetine is FDA-approved for bulimia.","FDA bupropion labeling"]]},
+{id:"pain",n:"The Ache Ogre",t:"Pain",c:"#d9744a",w:"#fbe6dc",sh:"wide",e:1,f:"horns",
+intro:"SMASH. Then ache. Mostly ache.",win:"The Ache Ogre stretches, books physical therapy and feels better.",lose:"The Ache Ogre throws out his back. And yours. Try again.",cs:[
+["Mr. G, 42, has had low back pain for 5 days after moving furniture. No red flags, normal neuro exam. Best first plan?",["Stay active, use heat, and an NSAID such as naproxen if needed","Oxycodone for 2 weeks","An oral steroid taper","A week of bed rest and an MRI"],"For acute low back pain, ACP recommends non-drug care like heat first, then an NSAID or a muscle relaxant if needed. Imaging without red flags does not help, and opioids are not first-line.","ACP low back pain guideline; CDC opioid guideline"],
+["Mrs. N takes hydrocodone-acetaminophen 10/325 every 6 hours and adds two 500 mg acetaminophen tablets every 6 hours. What is the problem?",["About 5.3 g of acetaminophen a day, over the 4 g maximum","Nothing; these are different drugs","Only the hydrocodone dose","She is under-dosed on acetaminophen"],"325 mg x 4 = 1.3 g, plus 1,000 mg x 4 = 4 g, gives 5.3 g a day. Hidden acetaminophen in combination products is a common cause of liver injury, so ask about every OTC and combination product.","FDA acetaminophen labeling"],
+["Mr. A, 68, takes lisinopril and HCTZ and has knee osteoarthritis. He wants ibuprofen 800 mg three times daily. Best choice?",["Topical diclofenac gel on the knee","Ibuprofen 800 mg three times daily","Naproxen and ibuprofen together","Long-term tramadol"],"An oral NSAID with an ACE inhibitor and a diuretic is the triple whammy for acute kidney injury. Topical NSAIDs are strongly recommended for knee OA with far less systemic exposure.","ACR/Arthritis Foundation OA guideline; AGS Beers Criteria"],
+["Mrs. O takes oxycodone long-term and clonazepam for anxiety. What should you do?",["Offer naloxone and work toward tapering off the combination","Nothing; both are stable","Add gabapentin for synergy","Raise the oxycodone dose"],"Opioids plus benzodiazepines raise the risk of fatal respiratory depression, an FDA boxed warning. CDC advises avoiding the combination when possible and offering naloxone to anyone at higher overdose risk.","CDC 2022 opioid guideline; FDA boxed warning"],
+["Mr. Y, 30, has a wrist fracture and needs an opioid for a few days. Best prescription?",["Immediate-release, lowest effective dose, only enough for the expected few days","Extended-release oxycodone for 30 days","A fentanyl patch","Methadone"],"For acute pain, CDC recommends immediate-release opioids at the lowest effective dose and no more than the expected need, often 3 days or less. Long-acting opioids should not be started for acute pain.","CDC 2022 opioid guideline"]]},
+{id:"preg",n:"The Stork Sentinel",t:"Pregnancy and lactation",c:"#d97aa0",w:"#fbe4ee",sh:"drop",e:2,f:"hat",
+intro:"None shall pass... without a teratogen check.",win:"The Stork Sentinel salutes you and delivers a cake. Just a cake.",lose:"The Stork Sentinel flaps you back to the start. Try again.",cs:[
+["Ms. R, 32, takes lisinopril for chronic hypertension and plans to get pregnant soon. Best plan?",["Switch to labetalol or extended-release nifedipine before conception","Continue lisinopril until the first prenatal visit","Switch to losartan","Stop all BP medication"],"ACE inhibitors and ARBs harm fetal kidney development and carry a boxed warning for fetal toxicity. Labetalol and extended-release nifedipine are preferred in pregnancy, and switching before conception avoids exposure.","ACOG hypertension in pregnancy guidance; FDA boxed warning"],
+["Mrs. C, 20 weeks pregnant, has asymptomatic bacteriuria with E. coli sensitive to cephalexin. Best action?",["Treat, for example cephalexin for 5 to 7 days","No treatment; she has no symptoms","Ciprofloxacin","Doxycycline"],"Unlike in nonpregnant adults, bacteriuria in pregnancy is treated because it can progress to pyelonephritis. Cephalexin is a common choice; fluoroquinolones and tetracyclines are avoided. Recheck a culture after treatment.","ACOG; IDSA asymptomatic bacteriuria guideline"],
+["Ms. V, 28, has epilepsy controlled on valproate and wants to start a family next year. Best plan?",["Work with neurology to switch to a safer drug before conception, and start folic acid","Keep valproate; it is safest in pregnancy","Stop all antiseizure drugs once pregnant","Double the valproate in pregnancy"],"Valproate carries a boxed warning for major birth defects such as neural tube defects and for lower IQ in exposed children. Drugs like lamotrigine or levetiracetam are usually preferred. Stopping antiseizure drugs suddenly is dangerous.","FDA valproate labeling; AAN guidance"],
+["Mrs. T takes warfarin for a prior DVT and has a positive pregnancy test. Best change?",["Switch to low-molecular-weight heparin such as enoxaparin","Continue warfarin","Switch to apixaban","Stop anticoagulation"],"Warfarin crosses the placenta and causes embryopathy. LMWH does not cross the placenta and is preferred in pregnancy; DOACs are not recommended because data are limited.","ACOG; CHEST antithrombotic guideline"],
+["Ms. S, 3 weeks postpartum and breastfeeding, needs an antidepressant. Usual first choice?",["Sertraline","Doxepin","Lithium","Stop breastfeeding before any antidepressant"],"Sertraline reaches very low levels in breast milk and has a long safety record, so it is a common first choice. Antidepressants rarely require stopping breastfeeding. Doxepin has reports of infant sedation, and lithium needs close infant monitoring.","ACOG perinatal depression guidance; NIH LactMed"]]},
+{id:"old",n:"The Beers Behemoth",t:"Older adults",c:"#8a6bbf",w:"#ece6f7",sh:"wide",e:2,f:"spikes",
+intro:"I have 14 prescriptions. I take them all at once.",win:"The Beers Behemoth's pill box drops to 5. He feels sharper already.",lose:"The Behemoth adds another pill. Try again.",cs:[
+["Mrs. W, 78, cannot sleep and has been taking an OTC 'PM' product with diphenhydramine. Best advice?",["Stop the diphenhydramine; start sleep hygiene and CBT for insomnia","Double the dose","Switch to nightly zolpidem","Add a second antihistamine"],"Beers says avoid first-generation antihistamines in older adults; they are strongly anticholinergic and cause confusion, constipation and urinary retention. Z-drugs carry fall and fracture risk too. CBT for insomnia is first-line.","AGS Beers Criteria 2023; ACP insomnia guideline"],
+["Mr. S, 80, has taken lorazepam nightly for years and fell twice this month. Best plan?",["A slow, supported taper of the lorazepam","Stop it today","Add a second benzodiazepine","Nothing; falls come with age"],"Benzodiazepines raise the risk of falls, fractures, delirium and cognitive impairment in older adults, and Beers says to avoid them. Long-term use needs a gradual taper, since stopping abruptly can cause withdrawal and seizures.","AGS Beers Criteria 2023"],
+["Mrs. K, 81, has type 2 diabetes on glyburide and had two low sugars last month. Best change?",["Stop glyburide and choose a lower-risk option","Raise the glyburide dose","Add glimepiride","Keep it; low sugars are protective"],"Glyburide is long-acting and causes prolonged hypoglycemia in older adults. Beers advises against sulfonylureas as first or second line; if one is needed, short-acting glipizide is preferred. Looser A1c targets often fit frail older adults.","AGS Beers Criteria 2023; ADA Standards of Care"],
+["Mr. M, 76, no heart disease or stroke, takes aspirin 81 mg daily 'for prevention.' What do you advise?",["Discuss stopping it; bleeding risk outweighs benefit for primary prevention","Raise it to 325 mg","Continue for life","Add clopidogrel"],"Beers 2023 advises against starting aspirin for primary prevention in older adults and suggests considering deprescribing for those already on it. USPSTF recommends against starting it at 60 or older. This does not apply to known cardiovascular disease.","AGS Beers Criteria 2023; USPSTF"],
+["Ms. F, 80, weighs 60 kg with a serum creatinine of 1.2 mg/dL. By Cockcroft-Gault, her creatinine clearance is closest to:",["35 mL/min","50 mL/min","70 mL/min","20 mL/min"],"(140 - 80) x 60 / (72 x 1.2) = 41.7, then x 0.85 for female = about 35 mL/min. A normal-looking creatinine can hide reduced kidney function in older adults, and many labels dose by creatinine clearance.","Cockcroft-Gault equation; FDA renal dosing guidance"]]},
+{id:"ddi",n:"The Interaction Hydra",t:"Drug interactions, final boss",c:"#23948a",w:"#d9f1ee",sh:"wide",e:3,f:"heads",fin:1,
+intro:"Cut one interaction and two more grow back!",win:"The Interaction Hydra is fully reconciled. Every head on the med list checks out.",lose:"The Hydra grows a new head. Try again.",cs:[
+["Mr. T, 64, takes isosorbide mononitrate for angina and asks for sildenafil. Best answer?",["Do not prescribe it; nitrates with PDE5 inhibitors can cause severe hypotension","Prescribe a low dose","Prescribe it and skip the nitrate that day","Use tadalafil instead"],"Nitrates and PDE5 inhibitors together can drop blood pressure dangerously, and the labels list the pair as contraindicated. Tadalafil interacts the same way and lasts longer.","FDA sildenafil and tadalafil labeling"],
+["Mrs. Q, 70, has HFrEF on lisinopril and potassium chloride. You add spironolactone. Best next step?",["Stop routine KCl and check potassium and creatinine within about a week","Keep the KCl and recheck in 6 months","Add amiloride as well","Add TMP-SMX for good measure"],"An ACE inhibitor plus spironolactone plus a potassium supplement invites hyperkalemia. Heart failure guidance advises stopping potassium supplements when starting a mineralocorticoid antagonist and checking labs within a week, then regularly.","ACC/AHA/HFSA heart failure guideline"],
+["Ms. U takes levothyroxine with breakfast along with calcium and iron. Her TSH keeps rising. Best fix?",["Take levothyroxine on an empty stomach and separate calcium and iron by at least 4 hours","Raise the dose and change nothing else","Take all three together at bedtime","Stop the iron for good"],"Calcium, iron and food bind levothyroxine and reduce absorption. The label advises an empty stomach and spacing these supplements at least 4 hours apart.","FDA levothyroxine labeling"],
+["Mr. V takes lithium. Another provider started HCTZ and ibuprofen. Now he has coarse tremor, vomiting and confusion. Best action?",["Suspect lithium toxicity: hold lithium and get an urgent level and kidney labs","Add another NSAID for the tremor","Raise the lithium dose","Start propranolol and recheck in a month"],"Thiazides, NSAIDs and ACE inhibitors reduce lithium clearance and can push levels into the toxic range. Coarse tremor, GI symptoms and confusion are warning signs that need urgent evaluation.","FDA lithium labeling"],
+["Ms. W, 27, uses a combined oral contraceptive and started St. John's wort for low mood. What should she know?",["It can make the pill less effective; avoid it or use backup contraception","There is no interaction","It makes the pill stronger","It only matters with alcohol"],"St. John's wort induces CYP3A4 and can lower hormone levels, leading to breakthrough bleeding and unintended pregnancy. It also adds serotonergic risk with other antidepressants.","NIH NCCIH; FDA labeling"]]}
+];
+const HURT=["Ow! My pharmacokinetics!","That was evidence-based. Rude.","You cited a guideline at me?!","Ugh. Best practice.","Right in the half-life!"];
+const GLOAT=["Ha! Check the label next time.","The pharmacist just called. They are concerned.","Contraindicated, much?","Wrong. I feel stronger already."];
+const $=s=>document.querySelector(s);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const blank=()=>({best:{},won:{},miss:{}});
+let S;try{S=Object.assign(blank(),JSON.parse(localStorage.getItem("caseBattles1"))||{})}catch(e){S=blank()}
+const save=()=>{try{localStorage.setItem("caseBattles1",JSON.stringify(S))}catch(e){}};
+let uid=0;
+const SH={tall:"M100 22C140 22 160 62 160 112C160 160 140 182 100 182C60 182 40 160 40 112C40 62 60 22 100 22Z",
+wide:"M100 52C160 52 190 86 188 126C186 166 150 182 100 182C50 182 14 166 12 126C10 86 40 52 100 52Z",
+blob:"M100 32C150 32 176 70 172 116C169 160 140 182 100 182C60 182 31 160 28 116C24 70 50 32 100 32Z",
+drop:"M100 18C126 60 170 90 170 128C170 166 140 184 100 184C60 184 30 166 30 128C30 90 74 60 100 18Z"};
+const TOP={tall:22,wide:52,blob:32,drop:40};
+function feat(b,d){const y=TOP[b.sh];
+if(b.f=="horns")return `<path d="M62 ${y+30}L44 ${y-14}L82 ${y+14}Z M138 ${y+30}L156 ${y-14}L118 ${y+14}Z" fill="#f4efe6" stroke="${d}" stroke-width="3"/>`;
+if(b.f=="crown")return `<path d="M66 ${y+8}L70 ${y-24}L86 ${y-6}L100 ${y-30}L114 ${y-6}L130 ${y-24}L134 ${y+8}Z" fill="#ffc83a" stroke="#b8860b" stroke-width="3"/><circle cx="100" cy="${y-8}" r="5" fill="#d8312f"/>`;
+if(b.f=="spikes")return [50,75,100,125,150].map((x,i)=>`<path d="M${x-12} ${y+22+Math.abs(i-2)*8}L${x} ${y-12+Math.abs(i-2)*10}L${x+12} ${y+22+Math.abs(i-2)*8}Z" fill="${d}"/>`).join("");
+if(b.f=="antenna")return `<path d="M80 ${y+6}Q70 ${y-24}58 ${y-30}M120 ${y+6}Q130 ${y-24}142 ${y-30}" stroke="${d}" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="58" cy="${y-30}" r="8" fill="#ffc83a"/><circle cx="142" cy="${y-30}" r="8" fill="#ffc83a"/>`;
+if(b.f=="hat")return `<path d="M56 ${y+18}L100 ${y-46}L144 ${y+18}Z" fill="${d}"/><ellipse cx="100" cy="${y+16}" rx="58" ry="9" fill="${d}"/><circle cx="100" cy="${y-46}" r="6" fill="#ffc83a"/>`;
+if(b.f=="cloud")return `<g fill="#9aa6b3" opacity=".85"><circle cx="78" cy="${y-14}" r="16"/><circle cx="100" cy="${y-22}" r="20"/><circle cx="124" cy="${y-12}" r="15"/><rect x="66" y="${y-14}" width="70" height="16" rx="8"/></g><path d="M86 ${y+2}l-4 10M100 ${y}l-4 12M114 ${y+2}l-4 10" stroke="#5a8fc6" stroke-width="3" stroke-linecap="round"/>`;
+if(b.f=="heads")return [[46,y+20,-20],[154,y+20,20]].map(([x,yy,r])=>`<g transform="rotate(${r} ${x} ${yy+20})"><path d="M${x-10} ${yy+40}C${x-12} ${yy}${x-6} ${yy-26}${x} ${yy-30}C${x+6} ${yy-26}${x+12} ${yy}${x+10} ${yy+40}Z" fill="${b.c}" stroke="${d}" stroke-width="3"/><ellipse cx="${x}" cy="${yy-28}" rx="16" ry="12" fill="${b.c}" stroke="${d}" stroke-width="3"/><circle cx="${x}" cy="${yy-30}" r="4" fill="#fff"/><circle cx="${x}" cy="${yy-30}" r="2" fill="#10202f"/></g>`).join("");
+return ""}
+function shade(h,k){const n=parseInt(h.slice(1),16);const c=[n>>16,n>>8&255,n&255].map(v=>Math.min(255,Math.round(v*k)));return "#"+c.map(v=>v.toString(16).padStart(2,"0")).join("")}
+function monster(b){const g="g"+(++uid),d=shade(b.c,.62),y=TOP[b.sh];
+const ex=b.e==1?[100]:b.e==2?[80,120]:[72,100,128];const ey=y+(b.sh=="wide"?42:52);const r=b.e==1?20:14;
+const eyes=ex.map(x=>`<circle cx="${x}" cy="${ey}" r="${r}" fill="#fff" stroke="${d}" stroke-width="3"/><circle cx="${x+3}" cy="${ey+3}" r="${r*.45}" fill="#10202f"/><circle cx="${x+5}" cy="${ey}" r="${r*.15}" fill="#fff"/><path d="M${x-r} ${ey-r-6}L${x+r} ${ey-r+2}" stroke="${d}" stroke-width="4" stroke-linecap="round"/>`).join("");
+const my=ey+38;
+return `<svg viewBox="0 -40 200 230" aria-hidden="true"><defs><radialGradient id="${g}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="${shade(b.c,1.22)}"/><stop offset=".55" stop-color="${b.c}"/><stop offset="1" stop-color="${d}"/></radialGradient></defs>
+<ellipse cx="100" cy="186" rx="70" ry="9" fill="#000" opacity=".16"/>${b.f=="heads"?feat(b,d):""}
+<path d="M58 170q-4 16 10 16h18q6-14-2-18Z M142 170q4 16-10 16h-18q-6-14 2-18Z" fill="${d}"/>
+${b.f!="heads"&&b.f!="hat"&&b.f!="cloud"&&b.f!="crown"?feat(b,d):""}<path d="${SH[b.sh]}" fill="url(#${g})" stroke="${d}" stroke-width="3"/>
+<ellipse cx="72" cy="${y+30}" rx="20" ry="11" fill="#fff" opacity=".28" transform="rotate(-25 72 ${y+30})"/>
+${b.f=="hat"||b.f=="cloud"||b.f=="crown"?feat(b,d):""}${eyes}
+<path d="M70 ${my}Q100 ${my+26}130 ${my}Q100 ${my+10}70 ${my}Z" fill="#3b0d12" stroke="${d}" stroke-width="3"/>
+<path d="M80 ${my+3}l5 9l5-7M110 ${my+3}l5 7l5-9" fill="#fff"/>
+<ellipse cx="${ex[0]-14}" cy="${my-4}" rx="8" ry="5" fill="#ff6f6f" opacity=".35"/><ellipse cx="${ex[ex.length-1]+14}" cy="${my-4}" rx="8" ry="5" fill="#ff6f6f" opacity=".35"/></svg>`}
+const heart=on=>`<svg viewBox="0 0 24 24" class="${on?"":"gone"}"><path d="M12 21s-8-5.3-8-11a4.7 4.7 0 0 1 8-3.2A4.7 4.7 0 0 1 20 10c0 5.7-8 11-8 11z" fill="#d8312f"/></svg>`;
+function show(id){document.querySelectorAll(".scr").forEach(s=>s.hidden=s.id!=id);window.scrollTo(0,0)}
+function hud(){const t=Object.values(S.best).reduce((a,b)=>a+b,0);$("#total").textContent="Score "+t;$("#missN").textContent=" "+Object.keys(S.miss).length}
+function renderMap(){$("#grid").innerHTML=B.map((b,i)=>`<button type="button" class="boss${b.fin?" final":""}" data-i="${i}">${monster(b)}<span class="n">${b.n}</span><span class="t">${b.t}</span><span class="s${S.won[b.id]?" won":""}">${S.won[b.id]?"Beaten, best "+S.best[b.id]:S.best[b.id]!=null?"Best "+S.best[b.id]+", not beaten yet":"Not fought yet"}</span></button>`).join("");hud();show("map")}
+let G=null;
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function say(t){$("#say").textContent=t}
+function start(i){const b=B[i];G={i,b,hp:100,h:3,k:0,sc:0,st:0,miss:[],lock:false};
+$("#arena").style.setProperty("--wall",`light-dark(${b.w},${shade(b.c,.28)})`);
+$("#bName").textContent=b.n;$("#bTopic").textContent=b.t;$("#mon").className="monster";$("#mon").innerHTML=monster(b);say(b.intro);show("fight");renderCase()}
+function stats(){$("#hp").style.width=G.hp+"%";$("#me").innerHTML="You "+[0,1,2].map(j=>heart(j<G.h)).join("");$("#cScore").textContent=G.sc;$("#cStreak").textContent=G.st;$("#cNo").textContent=Math.min(G.k+1,5)}
+function renderCase(){const c=G.b.cs[G.k];G.ord=shuffle([0,1,2,3]);G.lock=false;
+$("#q").textContent=c[0];$("#opts").innerHTML=G.ord.map((o,j)=>`<button type="button" class="opt" data-j="${j}"><span class="k">${"ABCD"[j]}</span><span>${c[1][o]}</span></button>`).join("");$("#fb").innerHTML="";stats()}
+function pop(t,bad){const p=document.createElement("div");p.className="pop"+(bad?" bad":"");p.textContent=t;$("#arena").appendChild(p);setTimeout(()=>p.remove(),1000)}
+function answer(j){if(G.lock)return;G.lock=true;const c=G.b.cs[G.k],o=G.ord[j],ok=o===0,key=G.b.id+G.k;
+document.querySelectorAll(".opt").forEach((el,x)=>{el.disabled=true;el.classList.add(G.ord[x]===0?"right":x===j?"wrong":"dim")});
+const m=$("#mon");m.classList.remove("hit");void m.offsetWidth;
+if(ok){G.st++;G.hp=Math.max(0,G.hp-25);const crit=G.st>=3;G.sc+=100+(crit?50*(G.st-2):0);m.classList.add("hit");pop(crit?"CRIT x"+G.st:"-25 HP");say(G.hp<=0?"I... am... still technically standing.":pick(HURT));delete S.miss[key]}
+else{G.st=0;G.h--;G.miss.push(G.k);pop("-1 heart",true);say(pick(GLOAT));S.miss[key]=1}
+save();stats();const last=G.h<=0||G.k>=4;
+$("#fb").innerHTML=`<div class="fb ${ok?"good":"bad"}"><h3>${ok?"Direct hit":"Not quite"}</h3><p>${ok?"":"<b>Best answer:</b> "+c[1][0]+"<br>"}${c[2]}</p><div class="src">Based on: ${c[3]}</div><div class="row"><button type="button" class="btn" id="nx">${last?"See results":"Next case"}</button></div></div>`;
+$("#nx").onclick=next;$("#nx").focus({preventScroll:true});$("#fb").scrollIntoView({behavior:"smooth",block:"nearest"})}
+function next(){if(G.h<=0||G.k>=4)return end(G.hp<=0&&G.h>0);G.k++;renderCase()}
+function missCard(b,k){const c=b.cs[k];return `<div class="miss"><div class="who">${b.n} · ${b.t}</div><p>${c[0]}</p><p class="ans">${c[1][0]}</p><p>${c[2]}</p><div class="src">Based on: ${c[3]}</div></div>`}
+function end(win){const b=G.b;if(win){$("#mon").classList.add("down");S.won[b.id]=1}
+S.best[b.id]=Math.max(S.best[b.id]||0,G.sc);save();hud();
+const nx=B.findIndex((x,i)=>i>G.i&&!S.won[x.id]);
+setTimeout(()=>{$("#res").innerHTML=`<div class="trophy">${monster(b)}<h2>${win?"Victory":"Defeated"}</h2><p>${win?b.win:b.lose}</p><div class="big">${G.sc}</div><p class="src">points this fight, ${G.k+1-G.miss.length} of ${G.k+1} right</p><div class="row" style="justify-content:center">${win&&nx>=0?`<button type="button" class="btn" id="goN">Next boss: ${B[nx].n}</button>`:""}<button type="button" class="btn ${win?"alt":"red"}" id="again">${win?"Fight again":"Rematch"}</button><button type="button" class="btn alt" id="back">All bosses</button></div></div>
+<div><h2 style="font-size:28px;margin-bottom:12px">${G.miss.length?"Cases to review":"Flawless"}</h2>${G.miss.length?G.miss.map(k=>missCard(b,k)).join(""):`<div class="empty">No misses in this fight. ${b.n} never stood a chance.</div>`}</div>`;
+const n=$("#goN");if(n)n.onclick=()=>start(nx);$("#again").onclick=()=>start(G.i);$("#back").onclick=renderMap;show("done")},win?900:300)}
+function renderMiss(){const ks=Object.keys(S.miss);$("#mList").innerHTML=ks.length?B.flatMap(b=>b.cs.map((c,k)=>S.miss[b.id+k]?missCard(b,k):"")).join(""):`<div class="empty">Nothing here yet. Missed cases land here so you can review them.</div>`;hud();show("misses")}
+$("#grid").addEventListener("click",e=>{const t=e.target.closest(".boss");if(t)start(+t.dataset.i)});
+$("#opts").addEventListener("click",e=>{const t=e.target.closest(".opt");if(t)answer(+t.dataset.j)});
+$("#toMap").onclick=renderMap;$("#toMiss").onclick=renderMiss;
+$("#clr").onclick=()=>{S.miss={};save();renderMiss()};
+document.addEventListener("keydown",e=>{if($("#fight").hidden||!G)return;const n="1234".indexOf(e.key),a="abcd".indexOf(e.key.toLowerCase());
+if(!G.lock&&(n>=0||a>=0)){answer(n>=0?n:a);e.preventDefault()}});
+renderMap();
+}
+</script>
+</body>
+</html>

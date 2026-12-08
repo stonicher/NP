@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Suffix Match</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quick, playful study game; the jokes live in the feedback, the facts stay clinical.
+   IDEA: a pharmacy counter. Every question is a printed Rx label on an amber vial.
+   PICTURE: an amber vial whose label cycles through stems; in play the label card is the picture.
+   COLOUR and TYPE: amber vial field, white label paper, cobalt accent; Archivo throughout.
+   LAYOUT: one 760px column made for thumbs; stacked on phones, label first, answers under it. */
+:root{color-scheme:light dark;
+--field:light-dark(#e2801c,#22130a);--field2:light-dark(#cf6f12,#2f1b0e);
+--ink:light-dark(#2a1405,#f7e6d0);--onfield:light-dark(#2a1405,#f7e6d0);
+--paper:light-dark(#fffaf1,#35200f);--paper2:light-dark(#ffffff,#422914);
+--pink:light-dark(#2a1405,#f8e9d6);--muted:light-dark(#6b4a2e,#cdb293);
+--line:light-dark(#2a1405,#7a5232);--accent:light-dark(#2346d8,#9fb3ff);
+--hi:light-dark(#ffd27a,#7a4a12);--ok:light-dark(#0f7a52,#3fcf98);--bad:light-dark(#bd2519,#ff8b7c);
+--okbg:light-dark(#d9f4e8,#173a2c);--onacc:light-dark(#fff,#0f1846);--onok:light-dark(#fff,#06261a);--onbad:light-dark(#fff,#2b0804);--badbg:light-dark(#fde0dc,#4a1d18)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--field);color:var(--onfield);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:14px max(4vw,14px) 40px}
+header{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:900;font-size:19px;letter-spacing:-.01em;background:none;border:0;padding:6px 0;min-height:44px}
+.brand svg{width:22px;height:30px}
+.sp{flex:1}
+.ghost{background:transparent;border:2px solid var(--onfield);border-radius:999px;padding:8px 14px;min-height:44px;font-weight:600;font-size:14px}
+.screen[hidden]{display:none}
+h1{font-size:clamp(40px,9vw,58px);line-height:1;margin:0 0 12px;font-weight:900;letter-spacing:-.02em;text-wrap:balance}
+.lede{font-size:18px;margin:0 0 6px;max-width:30em}
+.hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:18px;align-items:center;margin-bottom:18px}
+.vial{width:100%;max-width:250px;height:auto;justify-self:center;filter:drop-shadow(0 14px 18px rgba(60,25,0,.35))}
+.vial text{font-family:Archivo,sans-serif}
+h2{font-size:20px;margin:22px 0 10px;font-weight:800}
+.decks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.deck{text-align:left;background:var(--paper);color:var(--pink);border:2px solid var(--line);border-radius:14px;padding:12px 14px;min-height:76px}
+.deck b{display:block;font-size:17px;font-weight:800}
+.deck span{font-size:14px;color:var(--muted)}
+.deck[aria-pressed=true]{background:var(--accent);color:var(--onacc);border-color:var(--accent)}
+.deck[aria-pressed=true] span{color:inherit;opacity:.85}
+.go{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.btn{border:2px solid var(--line);background:var(--paper);color:var(--pink);border-radius:999px;padding:12px 20px;min-height:52px;font-weight:800;font-size:17px}
+.btn.main{background:var(--pink);color:var(--paper);border-color:var(--pink);flex:1 1 260px}
+.best{margin:12px 0 0;font-weight:600}
+.how{margin:18px 0 0;padding:0;list-style:none;display:grid;gap:6px;font-size:15px}
+.how li::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--onfield);margin-right:8px;vertical-align:1px}
+.note{font-size:13px;color:var(--onfield);opacity:.85;margin-top:26px;border-top:2px solid var(--onfield);padding-top:10px}
+/* play */
+.hud{display:grid;gap:8px;margin-bottom:12px}
+.clock{position:relative;height:22px;border-radius:999px;background:var(--field2);border:2px solid var(--onfield);overflow:hidden}
+.clock i{position:absolute;inset:0;transform-origin:left;background:var(--paper);transition:background .3s}
+.clock.low i{background:var(--bad)}
+.clock span{position:absolute;inset:0;display:grid;place-items:center;font-size:13px;font-weight:800;color:var(--pink);mix-blend-mode:normal}
+.row{display:flex;align-items:center;gap:10px;font-weight:800}
+.score{font-size:24px;font-variant-numeric:tabular-nums}
+.combo{background:var(--pink);color:var(--paper);border-radius:999px;padding:4px 12px;font-size:15px;transition:transform .2s}
+.combo.pop{transform:scale(1.18)}
+.qn{font-size:14px;font-weight:600}
+.label{background:var(--paper);color:var(--pink);border:2px solid var(--line);border-radius:16px;box-shadow:0 10px 0 var(--field2);overflow:hidden}
+.rx{display:flex;align-items:baseline;gap:10px;padding:10px 16px;border-bottom:2px dashed var(--line);font-size:14px;font-weight:600}
+.rx b{font-size:22px;font-weight:900;font-style:italic}
+.tag{margin-left:auto;font-size:12px;border:1.5px solid var(--line);border-radius:999px;padding:2px 8px}
+.prompt{padding:18px 16px 6px;font-size:clamp(32px,9vw,50px);font-weight:900;line-height:1.05;letter-spacing:-.01em;overflow-wrap:anywhere}
+.prompt.small{font-size:clamp(22px,5.6vw,30px);line-height:1.15}
+.ask{padding:0 16px 14px;color:var(--muted);font-weight:600}
+mark{background:var(--hi);color:inherit;border-radius:6px;padding:0 3px}
+.opts{display:grid;gap:10px;margin-top:22px}
+.opt{display:flex;align-items:center;gap:12px;text-align:left;background:var(--paper2);color:var(--pink);border:2px solid var(--line);border-radius:999px;padding:10px 18px;min-height:58px;font-weight:600;font-size:17px;line-height:1.2}
+.opt kbd{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--line);font:800 13px Archivo,sans-serif}
+.opt.ok{background:var(--ok);border-color:var(--ok);color:var(--onok)}
+.opt.no{background:var(--bad);border-color:var(--bad);color:var(--onbad)}
+.opt.dim{opacity:.55}
+.opt:disabled{cursor:default}
+.fb{margin-top:14px;background:var(--paper);color:var(--pink);border:2px solid var(--line);border-radius:16px;padding:14px 16px}
+.fb[hidden]{display:none}
+.fb.good{background:var(--okbg)}.fb.bad{background:var(--badbg)}
+.quip{font-weight:800;font-size:17px;margin:0 0 6px}
+.fb p{margin:6px 0}
+.fb .ex{color:var(--muted)}
+.trap{font-style:italic}
+.fb .btn{margin-top:8px;width:100%}
+.pat{font-size:12px;font-weight:600;border:1.5px dashed var(--line);border-radius:999px;padding:1px 8px;margin-left:6px;white-space:nowrap}
+/* end */
+.big{font-size:clamp(52px,15vw,84px);font-weight:900;line-height:1;padding:16px 16px 4px;font-variant-numeric:tabular-nums}
+.rank{padding:0 16px 14px;font-size:20px;font-weight:800}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:2px dashed var(--line)}
+.stats div{padding:12px 16px}
+.stats div+div{border-left:2px dashed var(--line)}
+.stats b{display:block;font-size:24px;font-weight:900}
+.stats span{font-size:13px;color:var(--muted)}
+.newbest{display:inline-block;margin-left:10px;background:var(--accent);color:var(--onacc);border-radius:999px;padding:3px 10px;font-size:14px;vertical-align:middle}
+.miss{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.miss li{background:var(--paper);color:var(--pink);border:2px solid var(--line);border-radius:14px;padding:12px 14px}
+.miss .h{font-weight:800;font-size:17px}
+.miss p{margin:4px 0 0;font-size:15px}
+/* sheet */
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.tools input{flex:1 1 220px;font:16px Archivo,sans-serif;padding:10px 14px;min-height:48px;border-radius:999px;border:2px solid var(--line);background:var(--paper);color:var(--pink)}
+.chip{border:2px solid var(--onfield);background:transparent;border-radius:999px;padding:8px 14px;min-height:44px;font-weight:600;font-size:14px}
+.chip[aria-pressed=true]{background:var(--onfield);color:var(--field)}
+.tbl{background:var(--paper);color:var(--pink);border:2px solid var(--line);border-radius:14px;overflow:hidden}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid color-mix(in srgb,var(--line) 30%,transparent)}
+th{font-size:13px;background:var(--paper2)}
+td.st{font-weight:900;white-space:nowrap;font-size:17px}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.count{font-size:14px;margin:0 0 10px;font-weight:600}
+@media(max-width:600px){
+ .hero{grid-template-columns:minmax(0,1fr)}.vial{max-width:170px;order:2}.hero>div{order:1}
+ .decks{grid-template-columns:minmax(0,1fr)}.deck{min-height:0}
+ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid color-mix(in srgb,var(--line) 30%,transparent)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7em;white-space:normal;font-weight:600;color:var(--muted);font-size:13px}.stack td:empty{display:none}td.n{text-align:start}
+ .stats b{font-size:20px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <button class="brand" id="home" aria-label="Back to start">
+    <svg viewBox="0 0 22 30" aria-hidden="true"><rect x="2" y="0" width="18" height="7" rx="2" fill="#f4f1ea" stroke="currentColor" stroke-width="1.5"/><rect x="3" y="7" width="16" height="22" rx="3" fill="#b85a0c" stroke="currentColor" stroke-width="1.5"/><rect x="5" y="12" width="12" height="10" rx="1" fill="#fffaf1"/></svg>
+    Suffix Match
+  </button>
+  <span class="sp"></span>
+  <button class="ghost" id="snd" aria-pressed="true">Sound on</button>
+  <button class="ghost" id="sheetBtn">Stem sheet</button>
+</header>
+
+<section class="screen" id="start">
+  <div class="hero">
+    <div>
+      <h1>Read the ending, name the drug class.</h1>
+      <p class="lede">Drug stems for NP study, played in 60-second shifts at the pharmacy counter.</p>
+    </div>
+    <svg class="vial" viewBox="0 0 220 300" role="img" aria-label="Amber pill vial with a label showing a drug stem">
+      <defs>
+        <linearGradient id="amb" x1="0" x2="1"><stop offset="0" stop-color="#8f3f05"/><stop offset=".35" stop-color="#d47417"/><stop offset=".6" stop-color="#e8912e"/><stop offset="1" stop-color="#7a3504"/></linearGradient>
+        <linearGradient id="cap" x1="0" x2="1"><stop offset="0" stop-color="#d9d4c9"/><stop offset=".45" stop-color="#ffffff"/><stop offset="1" stop-color="#c7c0b3"/></linearGradient>
+      </defs>
+      <ellipse cx="110" cy="290" rx="80" ry="8" fill="#000" opacity=".18"/>
+      <rect x="34" y="70" width="152" height="215" rx="18" fill="url(#amb)"/>
+      <rect x="44" y="78" width="14" height="196" rx="7" fill="#fff" opacity=".22"/>
+      <rect x="24" y="22" width="172" height="56" rx="12" fill="url(#cap)" stroke="#2a1405" stroke-width="3"/>
+      <g stroke="#2a1405" stroke-width="2" opacity=".35"><line x1="40" y1="30" x2="40" y2="70"/><line x1="56" y1="30" x2="56" y2="70"/><line x1="72" y1="30" x2="72" y2="70"/><line x1="88" y1="30" x2="88" y2="70"/><line x1="104" y1="30" x2="104" y2="70"/><line x1="120" y1="30" x2="120" y2="70"/><line x1="136" y1="30" x2="136" y2="70"/><line x1="152" y1="30" x2="152" y2="70"/><line x1="168" y1="30" x2="168" y2="70"/><line x1="184" y1="30" x2="184" y2="70"/></g>
+      <rect x="44" y="118" width="132" height="128" rx="6" fill="#fffaf1" stroke="#2a1405" stroke-width="3"/>
+      <text x="56" y="146" font-size="22" font-weight="900" font-style="italic" fill="#2a1405">Rx</text>
+      <line x1="56" y1="156" x2="164" y2="156" stroke="#2a1405" stroke-width="2" stroke-dasharray="4 4"/>
+      <text id="vialStem" x="110" y="196" text-anchor="middle" font-size="34" font-weight="900" fill="#2a1405">-olol</text>
+      <text id="vialCls" x="110" y="226" text-anchor="middle" font-size="12" font-weight="600" fill="#6b4a2e">Beta blocker</text>
+    </svg>
+  </div>
+
+  <h2>Pick a shelf</h2>
+  <div class="decks" id="decks"></div>
+  <div class="go">
+    <button class="btn main" id="play60">Start a 60-second shift</button>
+    <button class="btn" id="practice">Practice, no clock</button>
+  </div>
+  <p class="best" id="bestLine"></p>
+  <ul class="how">
+    <li>Name the class from a drug, a stem, or the other way round.</li>
+    <li>Streaks multiply your points up to ×5. Fast answers earn a bonus.</li>
+    <li>A miss costs 3 seconds, pauses the clock so you can read why, and lands in your review.</li>
+    <li>Watch for imposters: drugs that wear a stem they don't belong to.</li>
+  </ul>
+  <p class="note">A study aid, not clinical guidance. Stems follow USAN and WHO naming conventions, and not every drug in a class carries its stem. Check current labeling on DailyMed before prescribing. Items marked "pattern" are common naming patterns rather than official stems.</p>
+</section>
+
+<section class="screen" id="play" hidden>
+  <div class="hud">
+    <div class="clock" id="clock"><i id="bar"></i><span id="secs">60s</span></div>
+    <div class="row">
+      <span class="score" id="score">0</span>
+      <span class="combo" id="combo">×1</span>
+      <span class="sp"></span>
+      <span class="qn" id="qn">Q1</span>
+      <button class="ghost" id="quit">End</button>
+    </div>
+  </div>
+  <div class="label">
+    <div class="rx"><b>Rx</b><span id="qtype">Name the class</span><span class="tag" id="qdeck">Core</span></div>
+    <div class="prompt" id="prompt"></div>
+    <div class="ask" id="ask"></div>
+  </div>
+  <div class="opts" id="opts"></div>
+  <div class="fb" id="fb" hidden></div>
+</section>
+
+<section class="screen" id="end" hidden>
+  <div class="label">
+    <div class="rx"><b>Rx</b><span id="endTitle">Shift complete</span><span class="tag" id="endDeck"></span></div>
+    <div class="big" id="endScore">0</div>
+    <div class="rank" id="endRank"></div>
+    <div class="stats" id="endStats"></div>
+  </div>
+  <div class="go">
+    <button class="btn main" id="again">Play again</button>
+    <button class="btn" id="drill">Drill my misses</button>
+    <button class="btn" id="back">Change shelf</button>
+  </div>
+  <h2 id="missH">Review your misses</h2>
+  <ul class="miss" id="missList"></ul>
+</section>
+
+<section class="screen" id="sheet" hidden>
+  <h1 style="font-size:clamp(32px,7vw,44px)">Stem sheet</h1>
+  <div class="tools">
+    <input id="q" type="search" placeholder="Search a stem, class or drug" aria-label="Search stems">
+  </div>
+  <div class="tools" id="sheetChips"></div>
+  <p class="count" id="sheetCount"></p>
+  <div class="tbl"><table class="stack"><thead><tr><th>Stem</th><th>Class</th><th>Examples</th><th>Key point</th><th>Your hits</th></tr></thead><tbody id="sheetBody"></tbody></table></div>
+  <p class="note">A study aid, not clinical guidance. Check current labeling on DailyMed before prescribing.</p>
+</section>
+</div>
+
+<script>
+{
+// s stem (variants split by " / "), c class, e examples, f key point, t tier 1-3, g group, x watch-out, p pattern (not an official stem), m family (never used as each other's distractor)
+const D=[
+{s:'-olol',c:'Beta blocker',e:['metoprolol','atenolol','propranolol','bisoprolol'],f:'Bradycardia, fatigue and masked hypoglycemia; nonselective propranolol can trigger bronchospasm in asthma.',t:1,g:'cv',x:'Labetalol (-alol) and carvedilol (-ilol) block alpha-1 receptors too.'},
+{s:'-pril',c:'ACE inhibitor',e:['lisinopril','enalapril','ramipril','benazepril'],f:'Dry cough and angioedema from bradykinin; contraindicated in pregnancy; check potassium and creatinine after starting.',t:1,g:'cv'},
+{s:'-sartan',c:'Angiotensin II receptor blocker (ARB)',e:['losartan','valsartan','olmesartan','irbesartan'],f:'No bradykinin cough, but the same pregnancy ban and hyperkalemia watch as ACE inhibitors. Don\'t combine the two.',t:1,g:'cv'},
+{s:'-vastatin',c:'Statin (HMG-CoA reductase inhibitor)',e:['atorvastatin','rosuvastatin','simvastatin','pravastatin'],f:'Myalgias are the classic complaint; check CK if muscle pain is severe. Simvastatin has many CYP3A4 interactions.',t:1,g:'cv',x:'Nystatin ends in -statin and is an antifungal.'},
+{s:'-dipine',c:'Dihydropyridine calcium channel blocker',e:['amlodipine','nifedipine','felodipine'],f:'Ankle edema, flushing and reflex tachycardia; little effect on heart rate.',t:1,g:'cv',x:'Verapamil and diltiazem are calcium channel blockers without the stem, and they do slow the heart.'},
+{s:'-thiazide',c:'Thiazide diuretic',e:['hydrochlorothiazide','chlorothiazide','methyclothiazide'],f:'Low potassium and sodium, high calcium, uric acid and glucose; weak when GFR is low.',t:1,g:'cv',x:'Chlorthalidone and metolazone act like thiazides without the stem. WHO spells the stem -tizide.'},
+{s:'-semide',c:'Loop diuretic',e:['furosemide','torsemide','azosemide'],f:'Big potassium and magnesium losses; ototoxicity with rapid high IV doses.',t:1,g:'cv',x:'Bumetanide and ethacrynic acid are loops too; ethacrynic acid is the non-sulfonamide option.'},
+{s:'-prazole',c:'Proton pump inhibitor',e:['omeprazole','pantoprazole','esomeprazole','lansoprazole'],f:'Take 30 to 60 minutes before a meal. Long-term use is linked to C. diff, low magnesium, low B12 and fractures.',t:1,g:'gi',x:'Aripiprazole is an antipsychotic and methimazole is an antithyroid drug.'},
+{s:'-tidine',c:'H2 receptor blocker',e:['famotidine','cimetidine','nizatidine'],f:'Reduce famotidine in renal impairment; cimetidine inhibits many CYP enzymes and can cause gynecomastia.',t:1,g:'gi'},
+{s:'-cillin',c:'Penicillin',e:['amoxicillin','ampicillin','dicloxacillin','nafcillin'],f:'Ask what the "allergy" really was: most reported penicillin allergies are not true IgE reactions. Amoxicillin rash in mono is classic.',t:1,g:'id'},
+{s:'cef- / ceph-',c:'Cephalosporin',e:['cephalexin','ceftriaxone','cefdinir','cefazolin'],f:'Later generations reach further into gram-negatives; cross-reactivity with penicillin allergy is low for most.',t:1,g:'id'},
+{s:'-cycline',c:'Tetracycline',e:['doxycycline','minocycline','tetracycline'],f:'Photosensitivity and pill esophagitis; separate from calcium, iron and antacids; avoid in pregnancy.',t:1,g:'id'},
+{s:'-floxacin',c:'Fluoroquinolone',e:['ciprofloxacin','levofloxacin','moxifloxacin'],f:'Boxed warning for tendon rupture, neuropathy and CNS effects; QT prolongation. Save them for when alternatives don\'t fit.',t:1,g:'id'},
+{s:'-thromycin',c:'Macrolide antibiotic',e:['azithromycin','clarithromycin','erythromycin'],f:'QT prolongation; clarithromycin and erythromycin are strong CYP3A4 inhibitors, azithromycin much less so.',t:1,g:'id',p:1,x:'Vancomycin, clindamycin and gentamicin end in -mycin or -micin and are not macrolides.'},
+{s:'-azepam',c:'Benzodiazepine',e:['lorazepam','diazepam','clonazepam','temazepam'],f:'Boxed warning with opioids for respiratory depression; dependence and withdrawal; on the Beers list for older adults.',t:1,g:'neuro',x:'Alprazolam, midazolam and triazolam end in -azolam and are benzodiazepines too.'},
+{s:'-triptan',c:'Triptan (5-HT1B/1D agonist)',e:['sumatriptan','rizatriptan','zolmitriptan','eletriptan'],f:'Aborts migraine; avoid in coronary disease and uncontrolled hypertension because they constrict vessels.',t:1,g:'neuro',x:'Amitriptyline is a tricyclic antidepressant, not a triptan.'},
+{s:'-oxetine',c:'Antidepressant (fluoxetine-type reuptake inhibitor)',e:['fluoxetine','paroxetine','duloxetine'],f:'Paroxetine is the most anticholinergic and hardest to stop; duloxetine also treats neuropathic pain.',t:1,g:'neuro',x:'Atomoxetine is a norepinephrine reuptake inhibitor for ADHD.'},
+{s:'-terol',c:'Beta-2 agonist bronchodilator',e:['albuterol','salmeterol','formoterol','vilanterol'],f:'Short-acting ones are rescue inhalers; a long-acting one is never used alone in asthma.',t:1,g:'resp'},
+{s:'-sone / -olone',c:'Corticosteroid',e:['prednisone','dexamethasone','methylprednisolone','triamcinolone'],f:'Short term: high glucose, insomnia and mood swings. Courses beyond about 3 weeks can suppress the adrenal axis, so taper.',t:1,g:'endo',p:1},
+{s:'-osin',c:'Alpha-1 blocker',e:['tamsulosin','doxazosin','terazosin','prazosin'],f:'First-dose orthostatic hypotension; tamsulosin is uroselective but causes floppy iris during cataract surgery.',t:1,g:'gu',x:'The official stem is -azosin; tamsulosin and silodosin follow the -osin pattern.'},
+{s:'-afil',c:'PDE5 inhibitor',e:['sildenafil','tadalafil','vardenafil','avanafil'],f:'Never with nitrates: dangerous hypotension. Tadalafil also treats BPH symptoms.',t:1,g:'gu'},
+{s:'-gliptin',c:'DPP-4 inhibitor',e:['sitagliptin','linagliptin','saxagliptin','alogliptin'],f:'Weight-neutral with low hypoglycemia risk; linagliptin needs no renal dose change.',t:1,g:'endo'},
+{s:'-gliflozin',c:'SGLT2 inhibitor',e:['empagliflozin','dapagliflozin','canagliflozin'],f:'Heart failure and CKD benefits; watch for genital yeast infections and euglycemic DKA.',t:1,g:'endo'},
+{s:'-glutide',c:'GLP-1 receptor agonist',e:['semaglutide','liraglutide','dulaglutide'],f:'Nausea and weight loss; boxed warning for thyroid C-cell tumors, so avoid with a history of MTC or MEN2.',t:1,g:'endo',x:'Tirzepatide (dual GIP/GLP-1) and exenatide skip the -glutide stem.'},
+{s:'gli- / gly-',c:'Sulfonylurea',e:['glipizide','glimepiride','glyburide'],f:'Hypoglycemia and weight gain; glyburide is a poor choice in older adults (Beers list).',t:1,g:'endo',x:'Glycopyrrolate is an anticholinergic, not a sulfonylurea.'},
+{s:'-profen',c:'NSAID (propionic acid type)',e:['ibuprofen','ketoprofen','flurbiprofen'],f:'GI bleeding, kidney injury and blood pressure rise; avoid from 20 weeks of pregnancy on.',t:1,g:'pain',m:'nsaid',x:'Naproxen is the same NSAID family without the stem.'},
+{s:'-lukast',c:'Leukotriene receptor antagonist',e:['montelukast','zafirlukast'],f:'Boxed warning for neuropsychiatric effects such as mood changes and suicidal thoughts.',t:1,g:'resp'},
+{s:'-atadine',c:'Second-generation antihistamine',e:['loratadine','desloratadine','olopatadine'],f:'Nonsedating options for allergic rhinitis; olopatadine comes as eye and nose drops.',t:1,g:'resp',p:1,x:'Amantadine is an antiviral used for Parkinson\'s, not an antihistamine.'},
+{s:'-conazole',c:'Azole antifungal',e:['fluconazole','ketoconazole','itraconazole','voriconazole'],f:'CYP inhibitors that cause many interactions; oral ketoconazole carries a liver injury warning.',t:1,g:'id',x:'Metronidazole is a nitroimidazole antibacterial, not an antifungal.'},
+{s:'-parin',c:'Heparin or low molecular weight heparin',e:['enoxaparin','dalteparin','heparin'],f:'Watch platelets for HIT; enoxaparin is dosed for renal function.',t:1,g:'heme'},
+{s:'-xaban',c:'Factor Xa inhibitor',e:['apixaban','rivaroxaban','edoxaban'],f:'Rivaroxaban 15 and 20 mg go with food; andexanet alfa reverses apixaban and rivaroxaban.',t:1,g:'heme'},
+{s:'-grel',c:'P2Y12 inhibitor (antiplatelet)',e:['clopidogrel','prasugrel','ticagrelor'],f:'Clopidogrel needs CYP2C19 to activate, so omeprazole blunts it; prasugrel is avoided after stroke or TIA.',t:1,g:'heme',x:'Ticagrelor and cangrelor end in -grelor.'},
+{s:'-caine',c:'Local anesthetic',e:['lidocaine','bupivacaine','benzocaine'],f:'Toxicity starts with perioral numbness and tinnitus, then seizures and arrhythmia; benzocaine sprays can cause methemoglobinemia.',t:1,g:'pain'},
+{s:'-mab',c:'Monoclonal antibody',e:['adalimumab','pembrolizumab','denosumab','rituximab'],f:'Older names hint at the source (-ximab chimeric, -zumab humanized, -umab human). Screen for TB and hepatitis B before TNF blockers.',t:1,g:'imm',x:'WHO has retired -mab for brand-new antibody names, so newer ones end in -tug, -bart, -mig or -ment.'},
+{s:'-nidazole',c:'Nitroimidazole antimicrobial',e:['metronidazole','tinidazole','secnidazole'],f:'Covers anaerobes, BV, trichomonas and giardia; metallic taste; the label warns against alcohol.',t:1,g:'id'},
+
+{s:'-coxib',c:'COX-2 selective inhibitor',e:['celecoxib','etoricoxib'],f:'Less GI bleeding than older NSAIDs but the same cardiovascular warning; celecoxib has a sulfonamide group.',t:2,g:'pain'},
+{s:'-icam',c:'NSAID (oxicam type)',e:['meloxicam','piroxicam'],f:'Long half-life allows once-daily dosing; same GI, kidney and blood pressure cautions.',t:2,g:'pain',m:'nsaid'},
+{s:'-adol',c:'Opioid analgesic with reuptake inhibition',e:['tramadol','tapentadol'],f:'Tramadol lowers the seizure threshold, adds serotonin syndrome risk with SSRIs, and needs CYP2D6 to work.',t:2,g:'pain'},
+{s:'nal-',c:'Opioid antagonist',e:['naloxone','naltrexone','nalmefene'],f:'Naloxone may need repeat doses for long-acting opioids; naltrexone precipitates withdrawal if opioids are on board.',t:2,g:'pain',p:1,x:'Nalbuphine is a mixed agonist-antagonist pain reliever.'},
+{s:'-apine',c:'Atypical antipsychotic (tricyclic type)',e:['quetiapine','olanzapine','clozapine','asenapine'],f:'Weight, glucose and lipid gains; clozapine needs neutrophil monitoring for agranulocytosis.',t:2,g:'neuro',m:'ap',x:'Mirtazapine and carbamazepine share the tricyclic -pine stem and are not antipsychotics.'},
+{s:'-peridone',c:'Atypical antipsychotic (risperidone type)',e:['risperidone','paliperidone','iloperidone'],f:'Risperidone raises prolactin the most of the atypicals, with EPS at higher doses.',t:2,g:'neuro',m:'ap'},
+{s:'-piprazole',c:'Atypical antipsychotic (D2 partial agonist)',e:['aripiprazole','brexpiprazole'],f:'Akathisia is the common complaint; also used as add-on therapy in depression.',t:2,g:'neuro',m:'ap'},
+{s:'-azine',c:'Phenothiazine',e:['chlorpromazine','prochlorperazine','fluphenazine','promethazine'],f:'Older antipsychotics and antiemetics: dystonia, EPS, sedation and QT prolongation.',t:2,g:'neuro',p:1,x:'Hydroxyzine and cetirizine are antihistamines, not phenothiazines.'},
+{s:'-triptyline',c:'Tricyclic antidepressant',e:['amitriptyline','nortriptyline','protriptyline'],f:'Anticholinergic and sedating; overdose widens the QRS. Low doses help neuropathic pain and migraine prevention.',t:2,g:'neuro',m:'tca'},
+{s:'-pramine',c:'Tricyclic antidepressant (imipramine type)',e:['imipramine','desipramine','clomipramine'],f:'Same overdose cardiotoxicity as other tricyclics; clomipramine is used for OCD.',t:2,g:'neuro',m:'tca'},
+{s:'-pidem',c:'Z-drug hypnotic',e:['zolpidem','alpidem'],f:'Boxed warning for complex sleep behaviors such as sleep-driving; women start at a lower dose.',t:2,g:'neuro'},
+{s:'-barbital',c:'Barbiturate',e:['phenobarbital','pentobarbital','secobarbital'],f:'Strong CYP inducer with a narrow margin; butalbital headache combinations drive medication-overuse headache.',t:2,g:'neuro',x:'Butalbital is a barbiturate too, spelled -albital.'},
+{s:'-stigmine',c:'Cholinesterase inhibitor',e:['pyridostigmine','neostigmine','rivastigmine','physostigmine'],f:'Pyridostigmine for myasthenia gravis, rivastigmine for dementia; cholinergic effects such as bradycardia and diarrhea.',t:2,g:'neuro',x:'Donepezil and galantamine work the same way without the stem.'},
+{s:'-setron',c:'5-HT3 antagonist antiemetic',e:['ondansetron','granisetron','palonosetron'],f:'QT prolongation and constipation; the dissolving tablet helps when a patient can\'t keep pills down.',t:2,g:'gi'},
+{s:'-cyclovir / -ciclovir',c:'Herpesvirus nucleoside analog',e:['acyclovir','valacyclovir','ganciclovir','famciclovir'],f:'Dose for kidney function and keep patients hydrated (crystal nephropathy); valacyclovir is the better-absorbed prodrug.',t:2,g:'id',x:'US names spell it -cyclovir; the official stem is -ciclovir.'},
+{s:'-amivir',c:'Neuraminidase inhibitor (influenza)',e:['oseltamivir','zanamivir','peramivir'],f:'Works best within 48 hours of symptoms; inhaled zanamivir can cause bronchospasm in asthma or COPD.',t:2,g:'id'},
+{s:'-quine',c:'Quinoline antimalarial',e:['chloroquine','hydroxychloroquine','primaquine'],f:'Long-term hydroxychloroquine needs eye exams for retinopathy; primaquine needs a G6PD test first.',t:2,g:'id',p:1},
+{s:'-bendazole',c:'Benzimidazole anthelmintic',e:['albendazole','mebendazole','triclabendazole'],f:'For pinworm, treat the household and repeat the dose in 2 weeks.',t:2,g:'id'},
+{s:'-penem',c:'Carbapenem',e:['meropenem','imipenem','ertapenem'],f:'The broadest beta-lactams; imipenem lowers the seizure threshold and ertapenem misses Pseudomonas.',t:2,g:'id'},
+{s:'-fungin',c:'Echinocandin antifungal',e:['caspofungin','micafungin','anidulafungin'],f:'IV only; first line for candidemia, including some azole-resistant Candida.',t:2,g:'id'},
+{s:'-bactam',c:'Beta-lactamase inhibitor',e:['tazobactam','sulbactam','avibactam'],f:'Rides along with a beta-lactam, as in piperacillin-tazobactam, to protect it from bacterial enzymes.',t:2,g:'id',x:'Clavulanate does the same job without the stem.'},
+{s:'-vudine',c:'Nucleoside reverse transcriptase inhibitor',e:['zidovudine','lamivudine','stavudine'],f:'Lamivudine also treats hepatitis B, which can flare when it is stopped; zidovudine causes anemia.',t:2,g:'id'},
+{s:'-navir',c:'HIV protease inhibitor',e:['darunavir','atazanavir','ritonavir'],f:'Ritonavir boosts levels by strongly inhibiting CYP3A4, so check every interaction.',t:2,g:'id'},
+{s:'-tegravir',c:'HIV integrase inhibitor',e:['dolutegravir','bictegravir','raltegravir','cabotegravir'],f:'Core of most first-line HIV regimens; separate from calcium, iron, magnesium and antacids; weight gain.',t:2,g:'id'},
+{s:'-dronate',c:'Bisphosphonate',e:['alendronate','risedronate','ibandronate'],f:'Take with plain water on an empty stomach and stay upright 30 minutes; rare jaw osteonecrosis and atypical femur fracture.',t:2,g:'endo',x:'The official WHO stem is -dronic acid; US labels use -dronate.'},
+{s:'-glitazone',c:'Thiazolidinedione',e:['pioglitazone','rosiglitazone'],f:'Fluid retention with a boxed warning in heart failure; weight gain.',t:2,g:'endo'},
+{s:'-tropium',c:'Antimuscarinic bronchodilator',e:['ipratropium','tiotropium'],f:'Dry mouth and urinary retention; tiotropium is a once-daily long-acting COPD inhaler.',t:2,g:'resp',p:1},
+{s:'-azoline',c:'Alpha agonist decongestant',e:['oxymetazoline','naphazoline','xylometazoline'],f:'Rebound congestion after about 3 days of use.',t:2,g:'resp'},
+{s:'-zolamide',c:'Carbonic anhydrase inhibitor',e:['acetazolamide','dorzolamide','brinzolamide'],f:'Used for glaucoma and altitude sickness; causes metabolic acidosis and has a sulfonamide group.',t:2,g:'gu'},
+{s:'-gatran',c:'Direct thrombin inhibitor',e:['dabigatran'],f:'Idarucizumab reverses it; capsules must not be opened or crushed.',t:2,g:'heme'},
+{s:'-fibrate',c:'Fibrate',e:['fenofibrate','clofibrate','bezafibrate'],f:'Lowers triglycerides; with a statin, fenofibrate is preferred over gemfibrozil because of myopathy risk.',t:2,g:'cv',x:'Gemfibrozil is a fibrate without the stem.'},
+{s:'-gepant',c:'CGRP receptor antagonist',e:['ubrogepant','rimegepant','atogepant'],f:'Migraine treatment that doesn\'t constrict vessels, an option when triptans are off the table.',t:2,g:'neuro'},
+{s:'-trexate',c:'Antifolate',e:['methotrexate','pralatrexate'],f:'Weekly, not daily, for RA and psoriasis (daily dosing errors have been fatal); give folic acid; teratogenic.',t:2,g:'imm'},
+{s:'-limus',c:'Calcineurin or mTOR inhibitor immunosuppressant',e:['tacrolimus','sirolimus','everolimus'],f:'Narrow window with level monitoring; tacrolimus causes nephrotoxicity, tremor and high glucose.',t:2,g:'imm',m:'kin',x:'Tacrolimus inhibits calcineurin; sirolimus and everolimus inhibit mTOR.'},
+{s:'-cept',c:'Receptor fusion protein',e:['etanercept','abatacept','aflibercept'],f:'Etanercept is a TNF blocker, so screen for TB; aflibercept is an anti-VEGF eye injection.',t:2,g:'imm'},
+
+{s:'-tinib',c:'Kinase inhibitor',e:['imatinib','erlotinib','ibrutinib','osimertinib'],f:'Oral targeted cancer drugs, many cleared by CYP3A4; ibrutinib also raises bleeding and atrial fibrillation risk.',t:3,g:'onc',m:'kin'},
+{s:'-citinib',c:'JAK inhibitor',e:['tofacitinib','baricitinib','upadacitinib'],f:'Boxed warnings for serious infection, cardiovascular events, clots and cancer; zoster risk rises.',t:3,g:'imm',m:'kin'},
+{s:'-ciclib',c:'CDK4/6 inhibitor',e:['palbociclib','ribociclib','abemaciclib'],f:'For hormone receptor-positive breast cancer; neutropenia; ribociclib prolongs QT and abemaciclib causes diarrhea.',t:3,g:'onc',m:'kin'},
+{s:'-parib',c:'PARP inhibitor',e:['olaparib','niraparib','rucaparib'],f:'Used in BRCA-mutated cancers; anemia and other marrow suppression.',t:3,g:'onc'},
+{s:'-zomib',c:'Proteasome inhibitor',e:['bortezomib','carfilzomib','ixazomib'],f:'Multiple myeloma; bortezomib causes neuropathy and calls for zoster prophylaxis.',t:3,g:'onc'},
+{s:'-platin',c:'Platinum chemotherapy',e:['cisplatin','carboplatin','oxaliplatin'],f:'Cisplatin is nephrotoxic, ototoxic and highly emetogenic; oxaliplatin brings cold-triggered neuropathy.',t:3,g:'onc'},
+{s:'-rubicin',c:'Anthracycline',e:['doxorubicin','daunorubicin','epirubicin'],f:'Cardiotoxicity grows with lifetime dose, so check ejection fraction.',t:3,g:'onc'},
+{s:'-taxel',c:'Taxane',e:['paclitaxel','docetaxel','cabazitaxel'],f:'Peripheral neuropathy and infusion hypersensitivity, so patients are premedicated.',t:3,g:'onc'},
+{s:'-trozole',c:'Aromatase inhibitor',e:['anastrozole','letrozole'],f:'Joint pain and bone loss; letrozole is also used off-label for ovulation induction.',t:3,g:'onc',x:'Exemestane is an aromatase inhibitor without the stem.'},
+{s:'-lutamide',c:'Androgen receptor antagonist',e:['bicalutamide','enzalutamide','flutamide'],f:'Prostate cancer; gynecomastia and hot flashes; flutamide is hepatotoxic.',t:3,g:'onc'},
+{s:'-ifene',c:'Selective estrogen receptor modulator (SERM)',e:['raloxifene','bazedoxifene','ospemifene'],f:'Clot risk and hot flashes; raloxifene treats osteoporosis and lowers invasive breast cancer risk.',t:3,g:'endo',x:'US spellings drift: tamoxifen ends in -ifen and clomiphene in -iphene.'},
+{s:'-previr',c:'Hepatitis C NS3/4A protease inhibitor',e:['glecaprevir','grazoprevir','voxilaprevir'],f:'Part of combination pills; all hepatitis C direct-acting antivirals carry a hepatitis B reactivation warning.',t:3,g:'id'},
+{s:'-buvir',c:'Hepatitis C NS5B polymerase inhibitor',e:['sofosbuvir','dasabuvir'],f:'Sofosbuvir with amiodarone can cause serious bradycardia.',t:3,g:'id'},
+{s:'-asvir',c:'Hepatitis C NS5A inhibitor',e:['ledipasvir','velpatasvir','pibrentasvir'],f:'Paired with sofosbuvir or glecaprevir; acid suppressants cut ledipasvir and velpatasvir absorption.',t:3,g:'id'},
+{s:'-imod',c:'Immunomodulator',e:['fingolimod','imiquimod','ozanimod'],f:'Imiquimod is a topical cream for warts and skin lesions; fingolimod needs first-dose heart rate monitoring.',t:3,g:'imm'},
+{s:'-teplase',c:'Thrombolytic (plasminogen activator)',e:['alteplase','tenecteplase','reteplase'],f:'Time-critical in stroke and STEMI, with a strict list of bleeding contraindications.',t:3,g:'heme'},
+{s:'-kiren',c:'Direct renin inhibitor',e:['aliskiren'],f:'Don\'t combine with an ACE inhibitor or ARB in patients with diabetes.',t:3,g:'cv'},
+{s:'-entan',c:'Endothelin receptor antagonist',e:['bosentan','ambrisentan','macitentan'],f:'Pulmonary arterial hypertension; birth defects, so pregnancy must be prevented; bosentan injures the liver.',t:3,g:'cv'},
+{s:'-ciguat',c:'Soluble guanylate cyclase stimulator',e:['riociguat','vericiguat'],f:'Riociguat for pulmonary hypertension, vericiguat for heart failure; don\'t pair with PDE5 inhibitors; causes birth defects.',t:3,g:'cv'},
+{s:'-vaptan',c:'Vasopressin receptor antagonist',e:['tolvaptan','conivaptan'],f:'Corrects low sodium; raise it too fast and you risk osmotic demyelination. Tolvaptan can injure the liver.',t:3,g:'gu'},
+{s:'-curonium',c:'Nondepolarizing neuromuscular blocker',e:['rocuronium','vecuronium','pancuronium'],f:'Paralysis without sedation or pain relief; sugammadex reverses rocuronium and vecuronium.',t:3,g:'pain'},
+{s:'-poetin',c:'Erythropoiesis-stimulating agent',e:['epoetin alfa','darbepoetin alfa'],f:'Boxed warning for clots, stroke and death when hemoglobin is pushed above 11; check iron first.',t:3,g:'heme'},
+{s:'-grastim',c:'Granulocyte colony-stimulating factor',e:['filgrastim','pegfilgrastim'],f:'Prevents chemotherapy neutropenia; bone pain is common, splenic rupture rare.',t:3,g:'heme'},
+{s:'-milast',c:'PDE4 inhibitor',e:['roflumilast','apremilast'],f:'Roflumilast for severe COPD, apremilast for psoriasis; diarrhea, weight loss and mood changes.',t:3,g:'resp',p:1},
+{s:'-prost',c:'Prostaglandin analog',e:['latanoprost','bimatoprost','travoprost'],f:'First-line glaucoma drops; darker irises and longer lashes.',t:3,g:'gu'}
+];
+// imposters: drug wearing a stem it doesn't belong to
+const TR=[
+{d:'nystatin',s:'-vastatin',w:'A polyene antifungal for thrush, not a lipid drug.'},
+{d:'atomoxetine',s:'-oxetine',w:'A norepinephrine reuptake inhibitor for ADHD.'},
+{d:'mirtazapine',s:'-apine',w:'An antidepressant (alpha-2 antagonist): sedating and appetite-boosting.'},
+{d:'carbamazepine',s:'-apine',w:'An anticonvulsant and mood stabilizer and a strong CYP inducer.'},
+{d:'amantadine',s:'-atadine',w:'An antiviral now used mostly for Parkinson\'s.'},
+{d:'hydroxyzine',s:'-azine',w:'A first-generation antihistamine for itch and anxiety.'},
+{d:'cetirizine',s:'-azine',w:'A second-generation antihistamine, cousin of hydroxyzine.'},
+{d:'methimazole',s:'-prazole',w:'An antithyroid drug; watch for agranulocytosis.'},
+{d:'aripiprazole',s:'-prazole',w:'An atypical antipsychotic (-piprazole), a D2 partial agonist.'},
+{d:'metronidazole',s:'-conazole',w:'A nitroimidazole for anaerobes, BV and trichomonas.'},
+{d:'vancomycin',s:'-thromycin',w:'A glycopeptide: oral for C. diff, IV for MRSA.'},
+{d:'clindamycin',s:'-thromycin',w:'A lincosamide with a strong C. diff link.'},
+{d:'nalbuphine',s:'nal-',w:'A mixed agonist-antagonist pain reliever.'},
+{d:'amitriptyline',s:'-triptan',w:'A tricyclic antidepressant that prevents migraine rather than aborting it.'},
+{d:'glycopyrrolate',s:'gli- / gly-',w:'An anticholinergic for drooling and secretions.'}
+];
+const DECKS=[{k:'core',n:'Core',b:'Primary care staples',t:[1]},{k:'clinic',n:'Clinic',b:'Adds psych, ID, rheum and more',t:[1,2]},{k:'spec',n:'Specialist',b:'Oncology, hepatitis C, specialty drugs',t:[3]},{k:'all',n:'Everything',b:'The whole formulary',t:[1,2,3]}];
+const RANKS=[[0,'Pill counter in training'],[800,'Label reader'],[1700,'Suffix sleuth'],[2800,'Stem whisperer'],[4200,'Walking package insert'],[6000,'Board-crusher, certified (not legally)']];
+const Q_OK=['Clean.','Textbook.','Your pharmacist nods approvingly.','That\'s the one.','Stem spotted.','Smooth.'];
+const Q_NO=['The pharmacist is giving you a look.','Close, but that\'s a different shelf.','Bold choice. Wrong, but bold.','That one gets flagged at the counter.','Plot twist: no.'];
+const Q_MULT=['','','×2. Side effects may include confidence.','×3. Tolerance not yet developed.','×4. Do not operate heavy machinery.','×5. Maximum dose reached.'];
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem('sm_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('sm_'+k,JSON.stringify(v))}catch(e){}}};
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const variants=s=>s.split(' / ').map(v=>v.trim());
+const conflict=(a,b)=>a===b||(a.m&&a.m===b.m);
+function hl(drug,stem){
+  for(const v of variants(stem)){const pre=v.endsWith('-'),core=v.replace(/-/g,'').toLowerCase(),low=drug.toLowerCase();
+    const i=pre?(low.startsWith(core)?0:-1):low.lastIndexOf(core);
+    if(i>=0)return esc(drug.slice(0,i))+'<mark>'+esc(drug.slice(i,i+core.length))+'</mark>'+esc(drug.slice(i+core.length))}
+  return esc(drug)}
+let deck=store.get('deck','core'),sound=store.get('sound',true),stats=store.get('stats',{}),best=store.get('best',{});
+let G=null,raf=0,actx=null;
+function beep(ok){if(!sound)return;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const t=actx.currentTime;
+  (ok?[660,990]:[180]).forEach((f,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.type=ok?'sine':'square';o.frequency.value=f;g.gain.setValueAtTime(.0001,t+i*.08);g.gain.exponentialRampToValueAtTime(ok?.12:.06,t+i*.08+.01);g.gain.exponentialRampToValueAtTime(.0001,t+i*.08+(ok?.14:.28));o.connect(g).connect(actx.destination);o.start(t+i*.08);o.stop(t+i*.08+.3)})}catch(e){}}
+function show(id){for(const s of document.querySelectorAll('.screen'))s.hidden=s.id!==id;window.scrollTo(0,0)}
+const deckObj=k=>DECKS.find(d=>d.k===k)||DECKS[0];
+const poolFor=k=>D.filter(e=>deckObj(k).t.includes(e.t));
+function renderStart(){
+  $('decks').innerHTML=DECKS.map(d=>`<button class="deck" data-k="${d.k}" aria-pressed="${d.k===deck}"><b>${d.n} · ${poolFor(d.k).length} stems</b><span>${d.b}</span></button>`).join('');
+  const b=best[deck];$('bestLine').textContent=b?`Best on ${deckObj(deck).n}: ${b.toLocaleString()}`:`No shift on ${deckObj(deck).n} yet. The counter awaits.`;
+  $('snd').textContent=sound?'Sound on':'Sound off';$('snd').setAttribute('aria-pressed',sound);
+  show('start')}
+$('decks').addEventListener('click',e=>{const b=e.target.closest('.deck');if(!b)return;deck=b.dataset.k;store.set('deck',deck);renderStart()});
+// cycling vial label (the one motion)
+{let i=0;const core=D.filter(e=>e.t===1);if(!matchMedia('(prefers-reduced-motion: reduce)').matches)setInterval(()=>{if($('start').hidden)return;i=(i+1)%core.length;$('vialStem').textContent=variants(core[i].s)[0];const c=core[i].c;$('vialCls').textContent=c.length>24?c.slice(0,23)+'…':c},1800)}
+function start(mode,only){
+  const full=poolFor(deck),pool=only&&only.length?D.filter(e=>only.includes(e.s)):full;
+  G={mode,pool,full:only?D:full,score:0,streak:0,bestStreak:0,n:0,right:0,missed:[],left:60000,last:0,paused:false,qStart:0,lock:false,drill:!!only};
+  $('clock').style.display=mode==='timed'?'':'none';$('qdeck').textContent=only?'Drill':deckObj(deck).n;$('quit').textContent=mode==='timed'?'End':'Finish';
+  updHud();show('play');next();
+  if(mode==='timed'){G.last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(tick)}}
+function tick(now){if(!G||G.mode!=='timed')return;const dt=now-G.last;G.last=now;if(!G.paused){G.left-=dt;if(G.left<=0){G.left=0;updClock();return finish()}}updClock();raf=requestAnimationFrame(tick)}
+function updClock(){const s=Math.ceil(G.left/1000);$('bar').style.transform=`scaleX(${Math.max(0,G.left/60000)})`;$('secs').textContent=s+'s';$('clock').classList.toggle('low',s<=10)}
+function mult(){return Math.min(5,1+Math.floor(G.streak/3))}
+function updHud(){$('score').textContent=G.score.toLocaleString();$('combo').textContent='×'+mult();$('qn').textContent='Q'+(G.n+1)}
+function distractors(ans,from,key,k){
+  const hard=Math.min(.85,.35+G.n*.04),same=shuf(from.filter(e=>e.g===ans.g&&!conflict(e,ans))),other=shuf(from.filter(e=>e.g!==ans.g&&!conflict(e,ans)));
+  const out=[],seen=new Set([key(ans)]);
+  const take=e=>{const v=key(e);if(out.length<k&&!seen.has(v)&&!out.some(o=>conflict(o,e))){seen.add(v);out.push(e)}};
+  for(const e of (Math.random()<hard?same.concat(other):other.concat(same)))take(e);
+  if(out.length<k)for(const e of shuf(D))take(e);
+  return out}
+function next(){
+  G.lock=false;$('fb').hidden=true;
+  const traps=TR.filter(t=>G.pool.some(e=>e.s===t.s));
+  let type=Math.random();
+  if(G.n>=3&&traps.length&&type<.13)type='imp';else type=type<.55?'d2c':type<.8?'s2c':'c2s';
+  let q;
+  if(type==='imp'){const t=rnd(traps),ans=D.find(e=>e.s===t.s),ex=shuf(ans.e).slice(0,3);
+    q={type,ans,trap:t,prompt:`Which one is NOT a ${ans.c.toLowerCase()}?`,small:true,ask:'One of these is wearing a stolen stem.',opts:shuf(ex.map(x=>({l:x,ok:false})).concat([{l:t.d,ok:true}]))}}
+  else{const ans=rnd(G.pool);
+    if(type==='d2c'){const drug=rnd(ans.e);q={type,ans,drug,prompt:esc(drug),ask:'Which class is this?',opts:shuf([ans].concat(distractors(ans,G.full,e=>e.c,3))).map(e=>({l:e.c,ok:e===ans}))}}
+    else if(type==='s2c'){q={type,ans,prompt:esc(ans.s),ask:'What class wears this stem?',opts:shuf([ans].concat(distractors(ans,G.full,e=>e.c,3))).map(e=>({l:e.c,ok:e===ans}))}}
+    else{q={type,ans,prompt:esc(ans.c),small:true,ask:'Pick the stem for this class.',opts:shuf([ans].concat(distractors(ans,G.full,e=>e.s,3))).map(e=>({l:e.s,ok:e===ans}))}}}
+  G.q=q;G.qStart=performance.now();
+  $('qtype').textContent={d2c:'Name the class',s2c:'Read the stem',c2s:'Find the stem',imp:'Spot the imposter'}[type];
+  const p=$('prompt');p.className='prompt'+(q.small?' small':'');p.innerHTML=q.prompt;$('ask').textContent=q.ask;
+  $('opts').innerHTML=q.opts.map((o,i)=>`<button class="opt" data-i="${i}"><kbd>${i+1}</kbd><span>${esc(o.l)}</span></button>`).join('');
+  updHud()}
+function answer(i){
+  if(!G||G.lock)return;G.lock=true;const q=G.q,o=q.opts[i],ok=o.ok,a=q.ans;G.n++;
+  const st=stats[a.s]||{s:0,c:0};st.s++;if(ok)st.c++;stats[a.s]=st;store.set('stats',stats);
+  [...$('opts').children].forEach((b,j)=>{b.disabled=true;b.classList.add(q.opts[j].ok?'ok':j===i?'no':'dim')});
+  if(ok){G.right++;G.streak++;G.bestStreak=Math.max(G.bestStreak,G.streak);
+    const fast=Math.max(0,Math.round(50*(1-(performance.now()-G.qStart)/4000)));G.score+=(q.type==='imp'?150:100)*mult()+fast;
+    if(G.mode==='timed'&&G.streak%5===0)G.left=Math.min(60000,G.left+3000);
+    if(G.streak%3===0){$('combo').classList.add('pop');setTimeout(()=>$('combo').classList.remove('pop'),220)}}
+  else{G.streak=0;if(!G.missed.some(m=>m.a===a))G.missed.push({a,drug:q.drug,trap:q.type==='imp'?q.trap:null});if(G.mode==='timed')G.left=Math.max(0,G.left-3000)}
+  beep(ok);updHud();
+  if(q.type==='d2c')$('prompt').innerHTML=hl(q.drug,a.s);
+  const quip=q.type==='imp'?(ok?'Imposter caught.':'The imposter walked right past you.'):ok?(G.streak%3===0&&G.streak>2?Q_MULT[mult()]:rnd(Q_OK)):rnd(Q_NO);
+  const fb=$('fb');fb.className='fb '+(ok?'good':'bad');
+  fb.innerHTML=`<p class="quip">${esc(quip)}</p>`+(q.type==='imp'?`<p><b>${esc(q.trap.d)}</b>: ${esc(q.trap.w)}</p>`:'')+
+    `<p><b>${esc(a.s)}</b> = ${esc(a.c)}${a.p?'<span class="pat">pattern</span>':''}</p><p class="ex">${a.e.map(x=>hl(x,a.s)).join(', ')}</p><p>${esc(a.f)}</p>`+(a.x?`<p class="trap">Watch out: ${esc(a.x)}</p>`:'')+
+    `<button class="btn main" id="nextBtn">${G.mode==='timed'&&G.left<=0?'See results':'Next'}</button>`;
+  fb.hidden=false;
+  if(G.mode==='timed'&&ok){fb.hidden=true;setTimeout(()=>{if(G&&G.lock)next()},650)}
+  else{G.paused=true;$('nextBtn').focus({preventScroll:true});fb.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}}
+$('opts').addEventListener('click',e=>{const b=e.target.closest('.opt');if(b)answer(+b.dataset.i)});
+$('fb').addEventListener('click',e=>{if(e.target.id!=='nextBtn')return;G.paused=false;G.last=performance.now();if(G.mode==='timed'&&G.left<=0)return finish();next()});
+document.addEventListener('keydown',e=>{if($('play').hidden||!G)return;if(!G.lock&&/^[1-4]$/.test(e.key))answer(+e.key-1);else if(G.lock&&e.key==='Enter'&&!$('fb').hidden&&document.activeElement.id!=='nextBtn')$('nextBtn')?.click()});
+function finish(){
+  cancelAnimationFrame(raf);const g=G;G=null;
+  const acc=g.n?Math.round(100*g.right/g.n):0;let nb=false;
+  if(g.mode==='timed'&&!g.drill&&g.score>(best[deck]||0)){best[deck]=g.score;store.set('best',best);nb=true}
+  $('endTitle').textContent=g.drill?'Drill complete':g.mode==='timed'?'Shift complete':'Practice complete';$('endDeck').textContent=g.drill?'Drill':deckObj(deck).n;
+  $('endScore').innerHTML=g.score.toLocaleString()+(nb?'<span class="newbest">New best</span>':'');
+  const r=RANKS.filter(r=>g.score>=r[0]).pop()[1];$('endRank').textContent=g.mode==='timed'?r:`${g.right} of ${g.n} right`;
+  $('endStats').innerHTML=`<div><b>${acc}%</b><span>accuracy</span></div><div><b>×${Math.min(5,1+Math.floor(g.bestStreak/3))}</b><span>best combo (${g.bestStreak} streak)</span></div><div><b>${g.n}</b><span>answered</span></div>`;
+  $('missH').textContent=g.missed.length?`Review your misses (${g.missed.length})`:'No misses. Suspiciously good.';
+  $('missList').innerHTML=g.missed.map(m=>`<li><div class="h">${esc(m.a.s)} = ${esc(m.a.c)}</div>`+(m.trap?`<p><b>${esc(m.trap.d)}</b> was the imposter: ${esc(m.trap.w)}</p>`:'')+(m.drug?`<p>You saw ${hl(m.drug,m.a.s)}</p>`:'')+`<p>${esc(m.a.f)}</p>`+(m.a.x?`<p class="trap">Watch out: ${esc(m.a.x)}</p>`:'')+`</li>`).join('');
+  $('drill').hidden=!g.missed.length;lastMiss=g.missed.map(m=>m.a.s);lastMode=g.mode;
+  show('end')}
+let lastMiss=[],lastMode='timed';
+$('quit').addEventListener('click',()=>{if(G)finish()});
+$('play60').addEventListener('click',()=>start('timed'));
+$('practice').addEventListener('click',()=>start('practice'));
+$('again').addEventListener('click',()=>start(lastMode));
+$('drill').addEventListener('click',()=>start('practice',lastMiss));
+$('back').addEventListener('click',renderStart);
+$('home').addEventListener('click',()=>{if(G){cancelAnimationFrame(raf);G=null}renderStart()});
+$('snd').addEventListener('click',()=>{sound=!sound;store.set('sound',sound);$('snd').textContent=sound?'Sound on':'Sound off';$('snd').setAttribute('aria-pressed',sound);if(sound)beep(true)});
+// stem sheet
+let sheetDeck='all';
+function renderSheet(){
+  const q=$('q').value.trim().toLowerCase(),list=poolFor(sheetDeck).filter(e=>!q||[e.s,e.c,e.e.join(' '),e.f,e.x||''].join(' ').toLowerCase().includes(q));
+  $('sheetChips').innerHTML=DECKS.map(d=>`<button class="chip" data-k="${d.k}" aria-pressed="${d.k===sheetDeck}">${d.n}</button>`).join('');
+  $('sheetCount').textContent=`${list.length} stem${list.length===1?'':'s'}`;
+  $('sheetBody').innerHTML=list.map(e=>{const st=stats[e.s];return `<tr><td class="st">${esc(e.s)}${e.p?'<span class="pat">pattern</span>':''}</td><td>${esc(e.c)}</td><td>${e.e.map(x=>hl(x,e.s)).join(', ')}</td><td>${esc(e.f)}${e.x?`<br><i>Watch out: ${esc(e.x)}</i>`:''}</td><td class="n">${st?`${st.c} of ${st.s}`:'Not seen'}</td></tr>`}).join('')||'<tr><td colspan="5">Nothing matches. Try a drug name or a class.</td></tr>'}
+$('sheetChips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b){sheetDeck=b.dataset.k;renderSheet()}});
+$('q').addEventListener('input',renderSheet);
+$('sheetBtn').addEventListener('click',()=>{if(G){cancelAnimationFrame(raf);G=null}renderSheet();show('sheet')});
+renderStart();
+window.__SM={D,TR,DECKS};
+}
+</script>
+</body>
+</html>

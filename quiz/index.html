@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rx Rush</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday study game, playful but clinical-clean
+   IDEA a pharmacy: amber Rx bottle band, a blister pack of capsules as the level map, each question printed like an Rx label
+   PICTURE the blister pack: eight two-tone capsules in foil wells, popped when cleared, locked ones dimmed
+   COLOUR white ground, amber #f4a62a field, warm ink, berry red for misses, leaf green for hits
+   TYPE Barlow Condensed (pharmacy label lettering) + Inter
+   LAYOUT band with title and stats, blister pack full width under it; quiz screen is one centred label card; phone stacks to 2 capsules a row */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16110c);--ink:light-dark(#1f1812,#f6ede2);--soft:light-dark(#6b5d50,#bfae9c);--amber:#f4a62a;--amberd:light-dark(#d88710,#c7800f);--card:light-dark(#ffffff,#221a13);--line:light-dark(#eadfce,#3a2e23);--foil:light-dark(#eef0f2,#2b2621);--foil2:light-dark(#d9dde1,#3a332c);--red:light-dark(#d81e5b,#ff5c8a);--green:light-dark(#1a8f4c,#4fd38a);--redbg:light-dark(#fde7ee,#3d1622);--greenbg:light-dark(#e3f6ea,#123322)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,Segoe UI,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+h1,h2,h3,.disp{font-family:"Barlow Condensed",Inter,sans-serif;letter-spacing:-.01em;line-height:1.05;margin:0}
+.band{padding-block:clamp(22px,3.5vw,44px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1100px;margin:0 auto}
+.top{background:var(--amber);color:#1f1812}
+.top .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px 28px;align-items:end}
+.top h1{font-size:clamp(46px,8vw,78px);font-weight:800}
+.top p{margin:6px 0 0;font-size:17px;max-width:46ch}
+.stats{display:grid;grid-template-columns:repeat(4,auto);gap:4px 22px}
+.stat b{display:block;font-family:"Barlow Condensed",sans-serif;font-size:34px;line-height:1;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px}
+.pack{background:linear-gradient(160deg,var(--foil),var(--foil2));border-radius:22px;padding:clamp(14px,2.4vw,26px);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,1.8vw,20px);box-shadow:inset 0 1px 0 light-dark(#fff,#4a4038),0 10px 30px -18px #0006}
+.well{position:relative;border:0;border-radius:18px;padding:16px 14px 14px;text-align:left;background:radial-gradient(120% 90% at 30% 15%,light-dark(#ffffffd9,#ffffff14),transparent 60%),light-dark(#f7f8f9,#24201c);box-shadow:inset 0 -3px 0 light-dark(#cfd4d9,#15110d),0 2px 0 light-dark(#fff,#3b342d);display:flex;flex-direction:column;gap:8px;min-height:190px;transition:transform .15s}
+.well:hover:not(:disabled){transform:translateY(-3px)}
+.well:focus-visible,.opt:focus-visible,.btn:focus-visible{outline:3px solid var(--amberd);outline-offset:3px}
+.well:disabled{cursor:not-allowed}
+.cap{width:100%;max-width:150px;height:46px;align-self:center}
+.well.locked .cap,.well.locked .wt{opacity:.38}
+.well .num{font-size:13px;color:var(--soft);font-weight:600}
+.well h3{font-size:24px;font-weight:700}
+.well .wt{font-size:13.5px;color:var(--soft);line-height:1.35}
+.well .foot{margin-top:auto;display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--soft)}
+.well.boss{background:radial-gradient(120% 90% at 30% 15%,#ffffff20,transparent 60%),light-dark(#2a1f17,#0f0b08);color:#f6ede2}
+.well.boss .num,.well.boss .wt,.well.boss .foot{color:#d9c6b2}
+.stars{display:inline-flex;gap:2px}
+.stars svg{width:16px;height:16px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:20px}
+.btn{border:2px solid var(--ink);background:transparent;border-radius:999px;padding:10px 20px;min-height:44px;font-weight:600}
+.btn.pri{background:var(--ink);color:var(--bg)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.note{font-size:13.5px;color:var(--soft);max-width:70ch;margin-top:18px}
+.hidden{display:none!important}
+/* quiz */
+.qbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.qbar .lv{font-family:"Barlow Condensed",sans-serif;font-size:26px;font-weight:700;flex:1 1 auto}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);border-radius:999px;padding:5px 12px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:15px}
+.chip svg{width:16px;height:18px}
+.chip.hot{border-color:var(--amberd);background:color-mix(in srgb,var(--amber) 22%,transparent)}
+.prog{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;margin-bottom:18px}
+.prog i{height:8px;border-radius:4px;background:var(--line)}
+.prog i.ok{background:var(--green)}.prog i.no{background:var(--red)}.prog i.cur{background:var(--amber)}
+.label{max-width:760px;margin:0 auto;background:var(--card);border:1.5px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 16px 40px -28px #000a}
+.lhead{background:var(--amber);color:#1f1812;display:flex;justify-content:space-between;gap:10px;padding:10px 20px;font-family:"Barlow Condensed",sans-serif;font-size:19px;font-weight:700}
+.lbody{padding:clamp(16px,3vw,28px)}
+.tag{font-size:13px;font-weight:600;color:var(--amberd)}
+.stem{font-size:clamp(19px,2.6vw,23px);font-weight:600;line-height:1.4;margin:6px 0 18px}
+.opts{display:grid;gap:10px}
+.opt{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;align-items:center;text-align:left;border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:12px 14px;min-height:52px;font-size:16.5px;transition:border-color .12s,background .12s}
+.opt:hover:not(:disabled){border-color:var(--amberd)}
+.opt .k{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--foil);font-weight:700;font-size:14px}
+.opt:disabled{cursor:default}
+.opt.right{border-color:var(--green);background:var(--greenbg)}
+.opt.right .k{background:var(--green);color:#fff}
+.opt.wrong{border-color:var(--red);background:var(--redbg)}
+.opt.wrong .k{background:var(--red);color:#fff}
+.opt.dim{opacity:.55}
+.fb{margin-top:16px;border-radius:14px;padding:14px 16px;border:1.5px solid var(--line)}
+.fb.good{border-color:var(--green)}.fb.bad{border-color:var(--red)}
+.fb .quip{font-weight:700;margin:0 0 4px}
+.fb .why{margin:0}
+.fb .src{margin:8px 0 0;font-size:13px;color:var(--soft)}
+.nextrow{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:16px;flex-wrap:wrap}
+.keys{font-size:13px;color:var(--soft)}
+.pop{animation:pop .35s ease-out}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.12)}100%{transform:scale(1)}}
+/* results */
+.res{max-width:760px;margin:0 auto}
+.res h2{font-size:clamp(36px,6vw,54px);font-weight:800}
+.big{display:flex;gap:28px;flex-wrap:wrap;margin:16px 0}
+.big .stars svg{width:40px;height:40px}
+.miss{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:10px}
+.miss li{border:1.5px solid var(--line);border-left:6px solid var(--red);border-radius:12px;padding:12px 14px;background:var(--card)}
+.miss .q{font-weight:600;margin:0 0 4px}
+.miss .a{margin:0 0 4px;color:var(--green);font-weight:600}
+.miss .w{margin:0;font-size:15px;color:var(--soft)}
+.modal{position:fixed;inset:0;background:#0008;display:grid;place-items:center;padding:16px;z-index:9}
+.modal>div{background:var(--card);color:var(--ink);border-radius:18px;padding:22px;max-width:400px}
+.modal p{margin:0 0 14px}
+@media(max-width:820px){.pack{grid-template-columns:repeat(2,minmax(0,1fr))}.top .wrap{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.stats{grid-template-columns:repeat(2,auto)}.well{min-height:170px}.well h3{font-size:21px}.keys{display:none}}
+@media(prefers-reduced-motion:reduce){.pop{animation:none}.well{transition:none}}
+</style>
+</head>
+<body>
+<header class="top band"><div class="wrap">
+  <div><h1>Rx Rush</h1><p>NP-level pharmacology, one capsule at a time. Clear a level with 70% to unlock the next.</p></div>
+  <div class="stats" id="stats"></div>
+</div></header>
+
+<main>
+<section id="home" class="band"><div class="wrap">
+  <div class="pack" id="pack" aria-label="Levels"></div>
+  <div class="row">
+    <button class="btn pri" id="revBtn">Review missed</button>
+    <button class="btn" id="resetBtn">Reset progress</button>
+  </div>
+  <p class="note">Study aid only, not clinical guidance. Questions are written from FDA labeling and widely used guidelines (AGS Beers 2023, ACR gout 2020, GINA, ACG, ACOG, ATA) as of late 2026. Always check the current label and your local protocols before prescribing.</p>
+</div></section>
+
+<section id="quiz" class="band hidden"><div class="wrap">
+  <div class="qbar">
+    <button class="btn" id="quitBtn" aria-label="Back to levels">Levels</button>
+    <span class="lv" id="qLevel"></span>
+    <span class="chip" id="qScore"></span>
+    <span class="chip" id="qStreak"></span>
+  </div>
+  <div class="prog" id="qProg"></div>
+  <article class="label">
+    <div class="lhead"><span id="qHead"></span><span id="qCount"></span></div>
+    <div class="lbody">
+      <div class="tag" id="qTag"></div>
+      <p class="stem" id="qStem"></p>
+      <div class="opts" id="qOpts"></div>
+      <div id="qFb"></div>
+      <div class="nextrow"><span class="keys">Keys: 1 to 4 to answer, Enter for next</span><button class="btn pri hidden" id="nextBtn">Next</button></div>
+    </div>
+  </article>
+</div></section>
+
+<section id="result" class="band hidden"><div class="wrap res" id="resBox"></div></section>
+</main>
+<div class="modal hidden" id="modal"><div><p id="mText"></p><div class="row" style="margin-top:0"><button class="btn pri" id="mYes">Reset</button><button class="btn" id="mNo">Cancel</button></div></div></div>
+
+<script>
+{
+/* Each question: [stem, [correct, wrong, wrong, wrong], explanation, source]. Correct is listed first; options are shuffled on screen. */
+const LEVELS=[
+{name:"Pressure Drop",topics:"Antihypertensives and diuretics",c:["#e94f37","#ffd166"],q:[
+["A patient on lisinopril develops a dry, nagging cough. What causes it, and what's the usual fix?",["Bradykinin builds up; switch to an ARB","Angiotensin II builds up; add aliskiren","Beta-2 receptors are blocked; switch to metoprolol","Histamine is released; add loratadine"],"ACE also breaks down bradykinin, so ACE inhibitors let it accumulate. ARBs block the receptor instead and rarely cause cough.","FDA labeling, ACE inhibitor class"],
+["Which antihypertensive is a first-line choice for chronic hypertension in pregnancy?",["Labetalol","Lisinopril","Losartan","Spironolactone"],"Labetalol and long-acting nifedipine are preferred. ACE inhibitors and ARBs carry boxed warnings for fetal toxicity.","ACOG; FDA boxed warnings"],
+["You start an ACE inhibitor. What should you recheck in 1 to 2 weeks?",["Potassium and creatinine","CBC and platelets","TSH","Fasting lipids"],"Watch for hyperkalemia and a creatinine rise. A rise up to about 30% from baseline is usually acceptable; more than that warrants a look for renal artery stenosis or volume depletion.","FDA labeling; common practice"],
+["Hydrochlorothiazide is LEAST likely to cause which of these?",["Hypocalcemia","Hyperuricemia","Hypokalemia","Hyponatremia"],"Thiazides increase calcium reabsorption, so they tend to raise calcium, not lower it. Loops are the ones that waste calcium.","Thiazide class labeling"],
+["Rapid high-dose IV furosemide, especially alongside an aminoglycoside, raises the risk of:",["Ototoxicity","Hyperkalemia","Hypercalcemia","Metabolic acidosis"],"Loop diuretics can cause ototoxicity, worse with fast IV push, renal impairment and other ototoxins. They cause hypokalemia and metabolic alkalosis, not the reverse.","Furosemide labeling"],
+["A man on spironolactone for HFrEF reports painful gynecomastia. Which swap keeps aldosterone blockade with less of this effect?",["Eplerenone","Amiloride","Furosemide","Hydralazine"],"Eplerenone is more selective for the mineralocorticoid receptor and causes far less gynecomastia. Still monitor potassium.","Eplerenone labeling"],
+["Ankle edema on amlodipine is mainly caused by:",["Precapillary arteriolar dilation raising capillary pressure","Sodium and water retention by the kidney","Low albumin","Venous thrombosis"],"It's a pressure problem, not a volume problem, so diuretics help little. Lowering the dose or adding an ACE inhibitor or ARB (which dilates venules) often helps.","Dihydropyridine CCB labeling"],
+["Which combination carries the biggest risk of bradycardia and AV block?",["Metoprolol plus verapamil","Amlodipine plus lisinopril","Losartan plus hydrochlorothiazide","Chlorthalidone plus amlodipine"],"Verapamil and diltiazem slow AV conduction, so stacking them with a beta blocker can cause marked bradycardia or heart block.","Verapamil labeling"],
+["Which beta blocker is the worst pick for a patient with asthma?",["Propranolol","Metoprolol succinate","Bisoprolol","Atenolol"],"Propranolol is nonselective and blocks beta-2 in the airways. Cardioselective agents are safer, though selectivity fades at higher doses.","Propranolol labeling"],
+["A patient stops clonidine abruptly because they ran out. What's the main risk?",["Rebound hypertension","Hypokalemia","Bradycardia","Angioedema"],"Abrupt withdrawal can cause nervousness, headache and a sharp rebound in blood pressure. Taper over 2 to 4 days.","Clonidine labeling"],
+["Your patient with type 1 diabetes starts a beta blocker. Which hypoglycemia symptom still shows up?",["Sweating","Tremor","Palpitations","Tachycardia"],"Beta blockers blunt the adrenergic warnings (tremor, palpitations, fast heart rate). Sweating is cholinergic and persists, so teach patients to watch for it.","Beta blocker class labeling"]
+]},
+{name:"Clot & Cholesterol",topics:"Lipids, anticoagulants, cardiac drugs",c:["#c1121f","#f4f1de"],q:[
+["Which add-on to a statin most raises the risk of myopathy and rhabdomyolysis?",["Gemfibrozil","Ezetimibe","Fenofibrate","Icosapent ethyl"],"Gemfibrozil interferes with statin metabolism and clearance. If a fibrate is needed, fenofibrate is the safer partner.","Statin labeling"],
+["How does ezetimibe lower LDL?",["Blocks cholesterol absorption in the small intestine (NPC1L1)","Inhibits HMG-CoA reductase","Binds bile acids in the gut","Blocks PCSK9"],"Ezetimibe targets the NPC1L1 transporter on enterocytes. It adds roughly 20 to 25% LDL lowering on top of a statin.","Ezetimibe labeling"],
+["Why can warfarin briefly be prothrombotic in the first days?",["Protein C falls faster than the clotting factors","It activates platelets","It raises fibrinogen","It blocks antithrombin"],"Protein C has a short half-life, so it drops before factors II, IX and X. That's why heparin overlap is used in acute clots, and why warfarin skin necrosis can happen.","Warfarin labeling"],
+["A patient on warfarin has a life-threatening bleed. Best reversal?",["4-factor PCC plus IV vitamin K","Protamine sulfate","Idarucizumab","Oral vitamin K alone"],"4F-PCC works within minutes; IV vitamin K keeps the reversal going. Protamine is for heparin, idarucizumab for dabigatran.","CHEST and ACC guidance; Kcentra labeling"],
+["Which reversal agent is specific for dabigatran?",["Idarucizumab","Andexanet alfa","Protamine sulfate","Vitamin K"],"Idarucizumab is an antibody fragment that binds dabigatran. Andexanet alfa targets factor Xa inhibitors like apixaban and rivaroxaban.","Praxbind labeling"],
+["A patient with a mechanical mitral valve needs long-term anticoagulation. Best choice?",["Warfarin","Apixaban","Rivaroxaban","Dabigatran"],"DOACs are not recommended for mechanical valves. Dabigatran caused more clots and bleeds than warfarin in this group (RE-ALIGN).","ACC/AHA valve guideline; dabigatran labeling"],
+["Platelets fall by 60% on day 7 of heparin, with a new DVT. First move?",["Stop all heparin and start a non-heparin anticoagulant like argatroban","Switch to enoxaparin","Give platelet transfusion","Start warfarin right away"],"This is classic HIT. Low molecular weight heparin cross-reacts, and warfarin started alone can cause limb gangrene. Use a direct thrombin inhibitor or fondaparinux.","ASH HIT guideline"],
+["Which acid reducer is most discouraged with clopidogrel?",["Omeprazole","Pantoprazole","Famotidine","Calcium carbonate"],"Clopidogrel is a prodrug activated by CYP2C19. Omeprazole and esomeprazole inhibit that enzyme; pantoprazole is the usual swap.","Clopidogrel labeling"],
+["Which electrolyte problem most raises the risk of digoxin toxicity?",["Hypokalemia","Hyperkalemia","Hypernatremia","Hypocalcemia"],"Low potassium lets more digoxin bind the Na/K ATPase. Low magnesium and high calcium also add risk. Watch for nausea and yellow-green vision changes.","Digoxin labeling"],
+["Which is NOT a classic amiodarone toxicity?",["Gingival hyperplasia","Pulmonary fibrosis","Thyroid dysfunction","Hepatotoxicity"],"Amiodarone hits lungs, thyroid, liver, eyes and skin (blue-gray, photosensitive). Gingival hyperplasia belongs to phenytoin, cyclosporine and some calcium channel blockers.","Amiodarone labeling"],
+["Why are PDE5 inhibitors like sildenafil contraindicated with nitrates?",["Severe, potentially fatal hypotension","Ventricular arrhythmias from QT prolongation","Priapism","Serotonin syndrome"],"Both raise cGMP and dilate vessels, so blood pressure can crash. Don't give a nitrate within 24 hours of sildenafil (48 for tadalafil).","Sildenafil and tadalafil labeling"]
+]},
+{name:"Sugar & Glands",topics:"Diabetes, thyroid, steroids",c:["#2a9d8f","#e9c46a"],q:[
+["Metformin is contraindicated below which eGFR?",["30","60","45","15"],"Don't use below eGFR 30. Starting it between 30 and 45 isn't recommended, and existing patients there need a benefit-risk review.","FDA metformin labeling (2016 update)"],
+["A patient on metformin for 8 years has new numbness in the feet. Which lab is worth checking?",["Vitamin B12","Vitamin D","Ferritin","Folate"],"Long-term metformin lowers B12 absorption and can cause neuropathy that looks like diabetic neuropathy. ADA advises periodic B12 checks.","ADA Standards of Care"],
+["Which of these carries the highest risk of prolonged hypoglycemia in an older adult?",["Glyburide","Sitagliptin","Metformin","Empagliflozin"],"Glyburide is long acting with active metabolites. Beers advises avoiding sulfonylureas as first or second line; if one is needed, a short-acting one like glipizide is preferred.","AGS Beers Criteria 2023"],
+["A patient on empagliflozin feels ill with nausea and fast breathing, glucose 190. What should you check?",["Ketones and anion gap for euglycemic DKA","Lipase only","TSH","Serum lithium"],"SGLT2 inhibitors can cause DKA with near-normal glucose. Hold them for acute illness, poor intake and before surgery.","SGLT2 inhibitor labeling"],
+["GLP-1 receptor agonists like semaglutide carry a boxed warning. In which patient are they contraindicated?",["Personal or family history of medullary thyroid carcinoma or MEN2","History of hypothyroidism","History of kidney stones","History of gout"],"Thyroid C-cell tumors were seen in rodents, so MTC and MEN2 are contraindications. Also counsel about pancreatitis and GI effects.","Semaglutide and liraglutide labeling"],
+["Pioglitazone has a boxed warning. Which patient should not get it?",["NYHA class III or IV heart failure","Mild CKD","Well-controlled hypertension","Hyperlipidemia"],"Thiazolidinediones cause fluid retention and can worsen heart failure. Watch for weight gain and edema.","Pioglitazone labeling"],
+["Which insulin has a relatively flat profile over about 24 hours, with no pronounced peak?",["Insulin glargine","NPH","Regular insulin","Insulin lispro"],"Glargine is a long-acting basal insulin. NPH peaks around 4 to 12 hours, which is why it causes more overnight lows.","Insulin labeling"],
+["After changing a levothyroxine dose, when should you recheck TSH?",["6 to 8 weeks","3 days","2 weeks","6 months"],"Levothyroxine's long half-life means steady state takes about 6 weeks. Also teach: empty stomach, and separate from calcium and iron by about 4 hours.","ATA guidance; levothyroxine labeling"],
+["Hyperthyroidism in the first trimester of pregnancy. Preferred drug?",["Propylthiouracil","Methimazole","Levothyroxine","Radioactive iodine"],"Methimazole is linked to birth defects in early pregnancy, so PTU is preferred in the first trimester. PTU carries a hepatotoxicity warning, so many switch to methimazole after.","ATA thyroid and pregnancy guideline"],
+["After 6 weeks of prednisone 20 mg daily, why taper instead of stopping?",["The HPA axis may be suppressed, risking adrenal insufficiency","Abrupt stop causes hyperkalemia","Abrupt stop causes hypoglycemia only in diabetics","Tapering prevents steroid-induced cataracts"],"Courses longer than about 3 weeks can suppress cortisol production. Stopping suddenly can cause fatigue, hypotension and adrenal crisis.","Glucocorticoid labeling"]
+]},
+{name:"Bugs & Drugs",topics:"Antibiotics and anti-infectives",c:["#3a86ff","#ffbe0b"],q:[
+["A 72-year-old on prednisone needs an antibiotic. Which class has a boxed warning for tendon rupture?",["Fluoroquinolones","Macrolides","Cephalosporins","Tetracyclines"],"Risk climbs with age over 60, steroids and transplant. The same boxed warning covers neuropathy, CNS effects and myasthenia flares.","Fluoroquinolone labeling"],
+["The AGS Beers Criteria say to avoid nitrofurantoin when CrCl is below:",["30 mL/min","90 mL/min","10 mL/min","50 mL/min only in men"],"With poor kidney function, bladder levels drop and toxicity rises (pulmonary, hepatic, neuropathy). Beers also advises against long-term suppression in older adults.","AGS Beers Criteria 2023"],
+["A patient on lisinopril and spironolactone gets TMP-SMX for a UTI. Biggest lab worry?",["Hyperkalemia","Hypoglycemia","Hypercalcemia","Thrombocytosis"],"Trimethoprim blocks the ENaC sodium channel like amiloride, so potassium climbs. Stacked with an ACE inhibitor and spironolactone, it can be dangerous.","TMP-SMX labeling"],
+["Which macrolide strongly inhibits CYP3A4 and can spike simvastatin levels?",["Clarithromycin","Azithromycin","Doxycycline","Amoxicillin"],"Clarithromycin is a strong CYP3A4 inhibitor; combining it with simvastatin or lovastatin is contraindicated. Azithromycin has little CYP effect but can prolong QT.","Clarithromycin labeling"],
+["Best counseling point for doxycycline?",["Take with a full glass of water and stay upright for 30 minutes","Take with milk to protect the stomach","Take at bedtime lying down","Double the dose if a dose is missed"],"Pill esophagitis is real. Also separate from dairy, antacids and iron, and use sun protection.","Doxycycline labeling"],
+["Which antibiotic is classically most associated with C. difficile infection?",["Clindamycin","Nitrofurantoin","Doxycycline","Fosfomycin"],"Clindamycin, fluoroquinolones and cephalosporins carry the highest C. diff risk. New diarrhea after antibiotics deserves testing.","CDC; clindamycin labeling"],
+["A patient had a mild rash to amoxicillin years ago and needs cephalexin. Most accurate statement?",["Cross-reactivity is low and driven mostly by similar side chains","About 10% will react, so avoid all cephalosporins","Any penicillin reaction rules out cephalosporins for life","Cross-reactivity is highest with cefazolin"],"True cross-reactivity is around 1 to 2%, mostly between drugs with similar R1 side chains. Cefazolin has a unique side chain. Severe reactions like SJS are a different story.","AAAAI/ACAAI drug allergy practice parameter"],
+["Flushing and itchy rash of the face and neck during a vancomycin infusion. Best response?",["Slow the infusion; it's a rate-related histamine reaction","Stop vancomycin forever as a true allergy","Give epinephrine and intubate","Switch to oral vancomycin for the bloodstream infection"],"Vancomycin infusion reaction (formerly red man syndrome) is rate related, not IgE mediated. Infuse over at least 60 minutes; an antihistamine can help.","Vancomycin labeling"],
+["Which antibiotic is a weak MAO inhibitor that can trigger serotonin syndrome with sertraline?",["Linezolid","Ceftriaxone","Azithromycin","Nitrofurantoin"],"Linezolid inhibits MAO. Also watch for thrombocytopenia with courses longer than about 2 weeks.","Linezolid labeling"],
+["A teen with a sore throat gets amoxicillin and breaks out in a diffuse rash. It turns out to be mono. What does the rash mean?",["It's common with EBV and doesn't reliably predict a true penicillin allergy","It's proof of lifelong penicillin allergy","It means the patient has strep and mono together","It signals Stevens-Johnson syndrome"],"Many EBV patients get a rash with aminopenicillins. It usually isn't IgE mediated, so it shouldn't automatically label them allergic.","Amoxicillin labeling; allergy literature"],
+["How long after the last metronidazole dose does the label say to avoid alcohol?",["At least 3 days","1 hour","2 weeks","No restriction"],"Labeling warns of disulfiram-like reactions and advises no alcohol during and for at least 3 days after. Metronidazole also raises INR on warfarin.","Metronidazole labeling"]
+]},
+{name:"Mind Games",topics:"Psych and neuro drugs",c:["#8338ec","#ff006e"],q:[
+["Starting sertraline in a 19-year-old. Which boxed warning needs counseling and close follow-up?",["Suicidal thoughts and behavior in people under 25","Agranulocytosis","Hepatic failure","QT prolongation"],"All antidepressants carry this warning for children, teens and young adults. See them back early and involve family when you can.","Antidepressant class labeling"],
+["Agitation, fever, diarrhea, hyperreflexia and inducible clonus a day after adding tramadol to an SSRI. Most likely?",["Serotonin syndrome","Neuroleptic malignant syndrome","Anticholinergic toxicity","Malignant hyperthermia"],"Fast onset, clonus and hyperreflexia point to serotonin syndrome. NMS comes on over days with lead-pipe rigidity and slowed reflexes.","Hunter criteria; tramadol labeling"],
+["Which SSRI is least likely to cause discontinuation symptoms?",["Fluoxetine","Paroxetine","Sertraline","Escitalopram"],"Fluoxetine and its active metabolite have a very long half-life, so it tapers itself. Paroxetine is the worst offender.","SSRI labeling"],
+["Bupropion is contraindicated in which patient?",["A patient with bulimia","A patient with hypothyroidism","A patient with sexual side effects from an SSRI","A patient who smokes"],"Bupropion lowers the seizure threshold; seizure disorders and current or past bulimia or anorexia are contraindications. It's actually a good choice for smokers and for SSRI sexual side effects.","Bupropion labeling"],
+["A patient stable on lithium starts which drug and is most at risk for toxicity?",["Hydrochlorothiazide","Acetaminophen","Levothyroxine","Loratadine"],"Thiazides, NSAIDs and ACE inhibitors reduce lithium clearance. Watch for tremor, GI upset and confusion, and check a level.","Lithium labeling"],
+["Tricyclic overdose with a widened QRS on ECG. First-line treatment?",["IV sodium bicarbonate","Physostigmine","Flumazenil","Naloxone"],"TCAs block cardiac sodium channels. Bicarbonate overcomes the block and narrows the QRS.","Toxicology standard of care"],
+["Which antipsychotic has a boxed warning for severe neutropenia, requiring ANC monitoring?",["Clozapine","Aripiprazole","Quetiapine","Haloperidol"],"Clozapine can cause severe neutropenia, so ANC is checked at baseline and regularly. It's also the drug of choice for treatment-resistant schizophrenia.","Clozapine labeling"],
+["Which of these has the highest weight gain and metabolic risk?",["Olanzapine","Aripiprazole","Ziprasidone","Lurasidone"],"Olanzapine and clozapine lead for weight, glucose and lipid effects. Monitor weight, A1c and lipids on any second-generation antipsychotic.","ADA/APA consensus on antipsychotics"],
+["What boxed warning do benzodiazepines and opioids share?",["Profound sedation, respiratory depression and death when combined","Hepatotoxicity","Serotonin syndrome","Hyponatremia"],"FDA added this to both classes in 2016. Avoid co-prescribing when you can; if not, use the lowest doses and consider naloxone.","FDA 2016 boxed warning"],
+["A patient wants to take buspirone 'as needed' before stressful meetings. Best counsel?",["It works with daily use over 2 to 4 weeks, not as needed","Take double before big meetings","It works in 20 minutes like a benzo","Take it only at bedtime"],"Buspirone has no abuse potential or sedation, but it needs steady daily dosing to work.","Buspirone labeling"],
+["A patient on phenelzine eats aged cheese and cured salami. The risk?",["Hypertensive crisis","Hypoglycemia","Serotonin discontinuation","Hyperkalemia"],"MAO inhibitors stop gut breakdown of tyramine, which then releases norepinephrine. Watch for severe headache and spiking blood pressure.","Phenelzine labeling"]
+]},
+{name:"Breathe & Digest",topics:"Pulmonary and GI drugs",c:["#06d6a0","#118ab2"],q:[
+["Why should a LABA never be used alone in asthma?",["LABA without an inhaled steroid raises the risk of asthma-related death","LABAs cause oral thrush","LABAs cause hyperkalemia","LABAs only work for COPD"],"Single-ingredient LABA in asthma is contraindicated without an ICS. Combination ICS-LABA inhalers solve this.","Salmeterol labeling; GINA"],
+["Best counseling to prevent oral thrush with an inhaled corticosteroid?",["Rinse the mouth, gargle and spit after each use","Take with food","Use it only during flares","Take a probiotic daily"],"Rinsing and using a spacer cut oropharyngeal deposition and thrush. Hoarseness is another common local effect.","ICS labeling"],
+["Montelukast carries a boxed warning for:",["Neuropsychiatric events, including suicidal thoughts","Liver failure","Tendon rupture","Bronchospasm on first dose"],"FDA added it in 2020. Ask about mood, sleep and behavior changes, and reserve it for when other options don't fit.","FDA 2020 boxed warning"],
+["Tiotropium needs caution in which patient?",["A man with BPH and urinary retention","A patient with gout","A patient with hypothyroidism","A patient on warfarin"],"LAMAs are anticholinergic: dry mouth, urinary retention and possible worsening of narrow-angle glaucoma.","Tiotropium labeling"],
+["Repeated high-dose albuterol nebs can drop which electrolyte?",["Potassium","Sodium","Calcium","Phosphate only in kids"],"Beta-2 stimulation pushes potassium into cells. That's why albuterol is also used as a temporizing treatment for hyperkalemia.","Albuterol labeling"],
+["Long-term PPI use has an FDA warning for which electrolyte problem?",["Hypomagnesemia","Hyperkalemia","Hypercalcemia","Hypernatremia"],"Low magnesium can cause tremor, arrhythmias and seizures. Other long-term concerns: C. diff, fractures and low B12.","FDA 2011 safety communication"],
+["When should a once-daily PPI be taken?",["30 to 60 minutes before breakfast","At bedtime on an empty stomach","With the largest meal","Only when heartburn starts"],"PPIs block active proton pumps, which switch on with a meal. Taking it before eating catches them at the right time.","PPI labeling"],
+["Metoclopramide has a boxed warning. What's the guidance?",["Tardive dyskinesia; avoid use longer than 12 weeks","Hepatotoxicity; check LFTs monthly","Agranulocytosis; check CBC weekly","Hypoglycemia; avoid in diabetes"],"Tardive dyskinesia can be irreversible, and risk rises with duration, dose and age.","Metoclopramide labeling"],
+["Ondansetron calls for caution in which patient?",["Congenital long QT syndrome","Peptic ulcer disease","Gout","Hypothyroidism"],"Ondansetron prolongs the QT interval. Avoid in congenital long QT, and correct low potassium and magnesium first.","Ondansetron labeling"],
+["Treatment-naive H. pylori, antibiotic susceptibility unknown. Preferred regimen?",["Bismuth quadruple therapy for 14 days","Clarithromycin triple therapy for 7 days","Amoxicillin alone for 10 days","PPI alone for 8 weeks"],"Clarithromycin resistance is common, so triple therapy is only for known susceptibility. Bismuth quadruple (PPI, bismuth, tetracycline, metronidazole) is preferred; vonoprazan-amoxicillin dual therapy is an alternative.","ACG H. pylori guideline 2024"]
+]},
+{name:"Aches & Bones",topics:"Pain, gout, bone, RA",c:["#ff7b00","#fdfcdc"],q:[
+["The 'triple whammy' for acute kidney injury is an NSAID plus:",["An ACE inhibitor or ARB plus a diuretic","A statin plus aspirin","A PPI plus an SSRI","Metformin plus insulin"],"NSAIDs constrict the afferent arteriole, ACE inhibitors and ARBs relax the efferent, and diuretics drop volume. Together they can tank GFR.","Renal pharmacology; NSAID labeling"],
+["Acetaminophen overdose: N-acetylcysteine is most protective when started within how many hours?",["8 hours","48 hours","72 hours","It doesn't matter"],"NAC started within 8 hours of ingestion nearly eliminates severe liver injury, but still give it later if indicated.","Rumack-Matthew; NAC labeling"],
+["Which opioid side effect does NOT improve with tolerance?",["Constipation","Nausea","Sedation","Respiratory depression"],"Prescribe a bowel regimen, usually a stimulant laxative with or without a softener, when you start an opioid.","Opioid labeling; CDC 2022 guideline"],
+["You reverse an overdose with naloxone and the patient wakes up. Why keep watching them?",["Naloxone can wear off before the opioid does","Naloxone causes delayed hypertension","Naloxone causes serotonin syndrome","Naloxone causes hypoglycemia"],"Naloxone lasts about 30 to 90 minutes. Long-acting opioids like methadone or fentanyl analogs can outlast it.","Naloxone labeling"],
+["Beyond usual opioid effects, tramadol adds which risks?",["Seizures and serotonin syndrome","Ototoxicity and nephrotoxicity","Agranulocytosis and hepatitis","Hyperkalemia and gout"],"Tramadol has serotonergic and norepinephrine activity. It's also a CYP2D6 prodrug, so ultrarapid metabolizers can get too much active drug.","Tramadol labeling"],
+["Before starting allopurinol, ACR recommends HLA-B*58:01 testing in which patients?",["Patients of Southeast Asian descent (e.g., Han Chinese, Korean, Thai) and African American patients","Every patient","Only patients over 80","Only patients with kidney stones"],"HLA-B*58:01 raises the risk of severe cutaneous reactions (SJS/TEN, DRESS) and is more common in these groups.","ACR gout guideline 2020"],
+["A patient on azathioprine is started on allopurinol. The risk?",["Azathioprine toxicity with severe bone marrow suppression","Allopurinol stops working","Kidney stones","Hypertensive crisis"],"Xanthine oxidase clears 6-mercaptopurine. Block it and azathioprine levels soar; dose must be cut sharply or the combo avoided.","Azathioprine labeling"],
+["Colchicine toxicity risk jumps when combined with:",["Clarithromycin","Acetaminophen","Amlodipine","Cephalexin"],"Strong CYP3A4 and P-gp inhibitors raise colchicine levels; fatal cases are reported. Adjust or avoid.","Colchicine labeling"],
+["When starting allopurinol, ACR recommends anti-inflammatory flare prophylaxis for how long?",["3 to 6 months","1 week","Only during the first flare","Lifelong"],"Colchicine, an NSAID or low-dose prednisone during the first months of urate lowering cuts flares. Start allopurinol low and titrate.","ACR gout guideline 2020"],
+["Key counseling for alendronate?",["Plain water, upright 30 minutes, 30 minutes before food","Take with orange juice at bedtime","Take with calcium to boost absorption","Chew the tablet"],"This prevents esophagitis and maximizes the tiny absorption. Rare risks: jaw osteonecrosis and atypical femur fractures.","Alendronate labeling"],
+["Most dangerous methotrexate prescribing error for RA?",["Dosing daily instead of weekly","Adding folic acid","Checking LFTs","Giving it with food"],"Daily dosing has caused fatal toxicity. Low-dose methotrexate is once weekly, with folic acid and monitoring of CBC, LFTs and creatinine.","Methotrexate labeling; ISMP"]
+]},
+{name:"Interaction Inferno",topics:"Boss level: interactions and safety",boss:true,c:["#ff3d00","#ffd60a"],q:[
+["Which drug is most likely to LOWER the INR in a patient on warfarin?",["Rifampin","TMP-SMX","Fluconazole","Amiodarone"],"Rifampin is a strong enzyme inducer and can slash warfarin effect. The other three raise INR.","Warfarin labeling"],
+["Grapefruit juice is a problem with which statin?",["Simvastatin","Rosuvastatin","Pravastatin","Pitavastatin"],"Grapefruit inhibits gut CYP3A4, raising simvastatin, lovastatin and atorvastatin levels. Rosuvastatin and pravastatin are minimally affected.","Simvastatin labeling"],
+["FDA max citalopram dose for patients over 60 due to QT prolongation?",["20 mg daily","40 mg daily","60 mg daily","No limit"],"Doses above 40 mg aren't recommended for anyone, and 20 mg is the cap over age 60 or with CYP2C19 poor metabolism or hepatic impairment.","FDA 2012 citalopram communication"],
+["Which drug has the iPLEDGE REMS program because it's a potent teratogen?",["Isotretinoin","Doxycycline","Spironolactone","Tretinoin cream"],"iPLEDGE requires pregnancy testing and two forms of contraception for patients who can become pregnant.","Isotretinoin REMS"],
+["A patient at 39 weeks of pregnancy has cystitis. Which antibiotic should you avoid because of neonatal hemolytic anemia risk?",["Nitrofurantoin","Cephalexin","Amoxicillin-clavulanate","Fosfomycin"],"Nitrofurantoin is generally fine earlier in pregnancy but is avoided near term. Sulfonamides near term have kernicterus concerns.","ACOG Committee Opinion 717"],
+["Which OTC sleep aid does Beers say to avoid in older adults?",["Diphenhydramine","Melatonin","Nothing at all, all are fine","Chamomile tea"],"Diphenhydramine is strongly anticholinergic: confusion, constipation, urinary retention and falls.","AGS Beers Criteria 2023"],
+["A patient on weekly methotrexate gets TMP-SMX. Main danger?",["Bone marrow suppression","Hyperglycemia","Hearing loss","Tendon rupture"],"Both are antifolates, and TMP-SMX reduces methotrexate clearance. Pancytopenia can be severe.","Methotrexate labeling"],
+["A patient on a combined oral contraceptive starts St. John's wort. The risk?",["Lower contraceptive levels and unintended pregnancy","Hyperkalemia","Hypoglycemia","Raised INR"],"St. John's wort induces CYP3A4 and P-gp. It also lowers levels of cyclosporine, some antiretrovirals and DOACs.","FDA and NIH NCCIH"],
+["Adding valproate to lamotrigine. What has to change?",["Cut the lamotrigine dose, about in half, due to rash/SJS risk","Double the lamotrigine dose","Nothing","Stop lamotrigine for a month"],"Valproate roughly doubles lamotrigine levels. High levels and fast titration raise the risk of serious rash.","Lamotrigine labeling"],
+["Before starting carbamazepine in a patient of Asian ancestry, what test does FDA labeling advise?",["HLA-B*15:02","HLA-B*58:01","TPMT activity","G6PD"],"HLA-B*15:02 is strongly linked to carbamazepine SJS/TEN. HLA-B*58:01 is the allopurinol one.","Carbamazepine labeling"],
+["Which combination is contraindicated because of a large rise in the second drug's levels?",["Ciprofloxacin and tizanidine","Amoxicillin and acetaminophen","Cephalexin and lisinopril","Levothyroxine and sertraline"],"Ciprofloxacin inhibits CYP1A2, sending tizanidine levels up about tenfold with severe hypotension and sedation.","Tizanidine and ciprofloxacin labeling"],
+["Which antifungal can sharply raise the INR and also prolong QT?",["Fluconazole","Terbinafine cream","Nystatin","Clotrimazole troche"],"Fluconazole inhibits CYP2C9, which clears the potent S-warfarin. Expect INR to climb; adjust and recheck.","Fluconazole labeling"]
+]}
+];
+const PASS=0.7;
+const GOOD=["Nailed it.","Textbook.","The pharmacist just nodded at you.","Clean as a fresh med rec.","Your preceptor would be smug.","Board examiners hate this.","Chef's kiss, pharmacologically."];
+const BAD=["Not quite. Into the review pile it goes.","Close. The package insert says otherwise.","Teaching moment!","Happens to everyone, usually at 3 AM.","The pharmacist would like a word.","Oof. That one bites."];
+const HOT={3:"On a roll!",5:"Hot streak!",8:"Unstoppable.",10:"Walking DailyMed."};
+const KEY="rxrush-v1";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a};
+const qById=id=>{const[l,i]=id.split("-").map(Number);return{lvl:l,i,d:LEVELS[l].q[i]}};
+let prog={best:{},review:[],bestStreak:0};
+let run=null;
+const load=()=>{try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&s.best)prog=Object.assign(prog,s);}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(prog));}catch(e){}};
+const starsFor=p=>p>=1?3:p>=.85?2:p>=PASS?1:0;
+const unlocked=l=>l===0||(prog.best[l-1]&&prog.best[l-1].pct>=PASS);
+const starSvg=on=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.2 6.6.7-5 4.5 1.4 6.6L12 17.2l-5.9 3.3 1.4-6.6-5-4.5 6.6-.7z" fill="${on?"#f4a62a":"none"}" stroke="${on?"#b86b00":"currentColor"}" stroke-width="1.6" opacity="${on?1:.45}"/></svg>`;
+const stars=n=>`<span class="stars" aria-label="${n} of 3 stars">${[0,1,2].map(i=>starSvg(i<n)).join("")}</span>`;
+const flame=`<svg viewBox="0 0 16 18" aria-hidden="true"><path d="M8 1c1 3 4 4.5 4 8.5A4 4 0 0 1 8 17a4 4 0 0 1-4-4c0-2 1-3 2-4 0 1.5.6 2.4 1.5 2.4C7.5 8 6.5 5 8 1z" fill="#f4a62a" stroke="#c35a00" stroke-width="1"/></svg>`;
+const capsule=(c,popped,i)=>`<svg class="cap" viewBox="0 0 150 46" aria-hidden="true"><defs><linearGradient id="g${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></linearGradient><clipPath id="k${i}"><rect x="6" y="4" width="138" height="38" rx="19"/></clipPath></defs><ellipse cx="78" cy="43" rx="62" ry="3" fill="#000" opacity=".12"/><g clip-path="url(#k${i})" ${popped?'transform="rotate(-8 75 23)"':""}><rect x="6" y="4" width="69" height="38" fill="${c[0]}"/><rect x="75" y="4" width="69" height="38" fill="${c[1]}"/><rect x="6" y="4" width="138" height="38" fill="url(#g${i})"/><rect x="74" y="4" width="2" height="38" fill="#000" opacity=".12"/><rect x="20" y="10" width="46" height="5" rx="2.5" fill="#fff" opacity=".5"/></g>${popped?`<path d="M2 23h10M138 23h10M75 0v4" stroke="${c[0]}" stroke-width="2.5" stroke-linecap="round"/>`:""}</svg>`;
+const lockSvg=`<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="2.2" fill="none"/></svg>`;
+function show(id){for(const s of["home","quiz","result"])$(s).classList.toggle("hidden",s!==id);try{window.scrollTo(0,0)}catch(e){}}
+function totals(){let score=0,st=0;for(const k in prog.best){score+=prog.best[k].score||0;st+=prog.best[k].stars||0;}return{score,st};}
+function renderHome(){
+  const t=totals();
+  $("stats").innerHTML=[["Best score total",t.score.toLocaleString()],["Stars",`${t.st}/${LEVELS.length*3}`],["Best streak",prog.bestStreak],["To review",prog.review.length]].map(([l,v])=>`<div class="stat"><b>${esc(v)}</b><span>${l}</span></div>`).join("");
+  $("pack").innerHTML=LEVELS.map((L,i)=>{const b=prog.best[i],u=unlocked(i),done=b&&b.pct>=PASS;
+    return `<button class="well${u?"":" locked"}${L.boss?" boss":""}" data-l="${i}" ${u?"":"disabled"} aria-label="Level ${i+1}, ${esc(L.name)}${u?"":", locked"}">
+    ${capsule(L.c,done,i)}<span class="num">${L.boss?"Boss level":"Level "+(i+1)} · ${L.q.length} questions</span><h3>${esc(L.name)}</h3><span class="wt">${esc(L.topics)}</span>
+    <span class="foot">${u?stars(b?b.stars:0):`${lockSvg} Clear level ${i} to unlock`}<span>${b?Math.round(b.pct*100)+"%":""}</span></span></button>`}).join("");
+  $("revBtn").textContent=prog.review.length?`Review missed (${prog.review.length})`:"Review missed (none yet)";
+  $("revBtn").disabled=!prog.review.length;
+}
+function start(lvl,review){
+  const ids=review?shuffle(prog.review).slice(0,15):shuffle(LEVELS[lvl].q.map((_,i)=>lvl+"-"+i));
+  run={lvl,review:!!review,ids,pos:0,score:0,streak:0,top:0,res:[],answered:null,order:null};
+  show("quiz");renderQ();
+}
+function renderQ(){
+  const id=run.ids[run.pos],{lvl,d}=qById(id),L=LEVELS[lvl];
+  if(!run.order||run.order.id!==id)run.order={id,o:shuffle([0,1,2,3])};
+  $("qLevel").textContent=run.review?"Review pile":L.name;
+  $("qHead").textContent="Rx "+(run.review?"Review":L.boss?"Boss":"Level "+(lvl+1));
+  $("qCount").textContent=`${run.pos+1} of ${run.ids.length}`;
+  $("qTag").textContent=L.topics;
+  $("qStem").textContent=d[0];
+  $("qScore").textContent=run.score.toLocaleString()+" pts";
+  $("qStreak").innerHTML=`${flame} ${run.streak} streak`;
+  $("qStreak").classList.toggle("hot",run.streak>=3);
+  $("qProg").innerHTML=run.ids.map((_,i)=>`<i class="${i<run.res.length?(run.res[i].ok?"ok":"no"):i===run.pos?"cur":""}"></i>`).join("");
+  $("qOpts").innerHTML=run.order.o.map((oi,k)=>`<button class="opt" data-o="${oi}" id="opt${k}"><span class="k">${"ABCD"[k]}</span><span>${esc(d[1][oi])}</span></button>`).join("");
+  $("qFb").innerHTML="";$("nextBtn").classList.add("hidden");
+  if(run.answered!==null)reveal(run.answered,false);
+}
+function answer(oi){
+  if(run.answered!==null)return;
+  const id=run.ids[run.pos],ok=oi===0;run.answered=oi;
+  if(ok){run.streak++;run.top=Math.max(run.top,run.streak);run.score+=100+Math.min(run.streak-1,4)*25;if(run.review)prog.review=prog.review.filter(x=>x!==id);}
+  else{run.streak=0;if(!prog.review.includes(id))prog.review.push(id);}
+  prog.bestStreak=Math.max(prog.bestStreak,run.top);save();
+  run.res.push({id,ok,pickd:oi});
+  reveal(oi,true);
+}
+function reveal(oi,fresh){
+  const{d}=qById(run.ids[run.pos]),ok=oi===0;
+  for(const b of document.querySelectorAll(".opt")){const o=+b.dataset.o;b.disabled=true;b.classList.add(o===0?"right":o===oi?"wrong":"dim");}
+  const hot=ok&&HOT[run.streak];
+  $("qFb").innerHTML=`<div class="fb ${ok?"good":"bad"}"><p class="quip">${esc(hot||pick(ok?GOOD:BAD))}${ok?` +${100+Math.min(run.streak-1,4)*25}`:""}</p><p class="why">${ok?"":`<b>Answer: ${esc(d[1][0])}.</b> `}${esc(d[2])}</p><p class="src">Source: ${esc(d[3])}</p></div>`;
+  $("qScore").textContent=run.score.toLocaleString()+" pts";
+  $("qStreak").innerHTML=`${flame} ${run.streak} streak`;$("qStreak").classList.toggle("hot",run.streak>=3);
+  if(fresh&&ok)$("qStreak").classList.add("pop"),setTimeout(()=>$("qStreak").classList.remove("pop"),400);
+  $("qProg").innerHTML=run.ids.map((_,i)=>`<i class="${i<run.res.length?(run.res[i].ok?"ok":"no"):i===run.pos?"cur":""}"></i>`).join("");
+  const nb=$("nextBtn");nb.textContent=run.pos+1<run.ids.length?"Next":"See results";nb.classList.remove("hidden");if(fresh)nb.focus();
+}
+function next(){
+  if(run.answered===null)return;
+  run.pos++;run.answered=null;run.order=null;
+  if(run.pos>=run.ids.length)return finish();
+  renderQ();try{window.scrollTo(0,0)}catch(e){}
+}
+function finish(){
+  const right=run.res.filter(r=>r.ok).length,pct=right/run.ids.length,st=starsFor(pct);
+  let unlockMsg="";
+  if(!run.review){const prev=prog.best[run.lvl];const was=unlocked(run.lvl+1);
+    if(!prev||run.score>prev.score||pct>prev.pct)prog.best[run.lvl]={score:Math.max(run.score,prev?prev.score:0),pct:Math.max(pct,prev?prev.pct:0),stars:Math.max(st,prev?prev.stars:0)};
+    if(!was&&unlocked(run.lvl+1)&&run.lvl+1<LEVELS.length)unlockMsg=`Level ${run.lvl+2}, ${LEVELS[run.lvl+1].name}, is unlocked.`;}
+  save();
+  const L=LEVELS[run.lvl],miss=run.res.filter(r=>!r.ok);
+  const title=run.review?"Review done":pct>=1?"Flawless.":pct>=.85?"Strong work.":pct>=PASS?"Level cleared.":"Not yet. Run it back.";
+  const sub=run.review?`${right} of ${run.ids.length} cleared from the pile. ${prog.review.length} left.`:pct>=PASS?unlockMsg||"Nice dose of knowledge.":`You need ${Math.ceil(PASS*run.ids.length)} of ${run.ids.length} to clear ${L.name}. The misses below are your cheat sheet.`;
+  const nextOk=!run.review&&run.lvl+1<LEVELS.length&&unlocked(run.lvl+1);
+  $("resBox").innerHTML=`<h2>${esc(title)}</h2><p>${esc(sub)}</p>
+  <div class="big"><div class="stat"><b>${run.score.toLocaleString()}</b><span>Points</span></div><div class="stat"><b>${right}/${run.ids.length}</b><span>Correct</span></div><div class="stat"><b>${run.top}</b><span>Best streak</span></div>${run.review?"":`<div>${stars(st)}</div>`}</div>
+  <div class="row"><button class="btn pri" id="againBtn">${run.review?"Review again":"Play again"}</button>${nextOk?`<button class="btn" id="nextLvl">Next level</button>`:""}<button class="btn" id="homeBtn">Levels</button></div>
+  ${miss.length?`<h3 style="font-size:28px;margin-top:28px">What you missed</h3><ul class="miss">${miss.map(r=>{const{d}=qById(r.id);return`<li><p class="q">${esc(d[0])}</p><p class="a">${esc(d[1][0])}</p><p class="w">You picked: ${esc(d[1][r.pickd])}. ${esc(d[2])}</p></li>`}).join("")}</ul>`:`<p class="note">No misses. The pharmacist is framing your score.</p>`}`;
+  const again=run.review?()=>prog.review.length?start(0,true):(renderHome(),show("home")):()=>start(run.lvl);
+  $("againBtn").onclick=again;
+  if(nextOk)$("nextLvl").onclick=()=>start(run.lvl+1);
+  $("homeBtn").onclick=()=>{run=null;renderHome();show("home")};
+  run.done=true;show("result");
+}
+$("pack").addEventListener("click",e=>{const b=e.target.closest(".well");if(b&&!b.disabled)start(+b.dataset.l)});
+$("qOpts").addEventListener("click",e=>{const b=e.target.closest(".opt");if(b&&!b.disabled)answer(+b.dataset.o)});
+$("nextBtn").onclick=next;
+$("quitBtn").onclick=()=>{run=null;renderHome();show("home")};
+$("revBtn").onclick=()=>{if(prog.review.length)start(0,true)};
+$("resetBtn").onclick=()=>{$("mText").textContent="Reset all stars, scores and your review pile?";$("modal").classList.remove("hidden");$("mYes").focus()};
+$("mNo").onclick=()=>$("modal").classList.add("hidden");
+$("mYes").onclick=()=>{prog={best:{},review:[],bestStreak:0};save();$("modal").classList.add("hidden");renderHome()};
+document.addEventListener("keydown",e=>{
+  if(!run||run.done||$("quiz").classList.contains("hidden"))return;
+  const n="1234".indexOf(e.key)>=0?"1234".indexOf(e.key):"abcd".indexOf(e.key.toLowerCase());
+  if(e.key.length===1&&n>=0&&run.answered===null){const b=$("opt"+n);if(b)answer(+b.dataset.o);}
+  else if(e.key==="Enter"&&run.answered!==null&&document.activeElement!==$("nextBtn")){e.preventDefault();next();}
+});
+function boot(saved){
+  load();
+  if(saved&&saved.prog&&saved.prog.best)prog=saved.prog;
+  renderHome();
+  if(saved&&saved.run&&!saved.run.done&&Array.isArray(saved.run.ids)){run=saved.run;show("quiz");renderQ();}
+  else show("home");
+}
+window.claude?.hot?.snapshot?.(()=>({prog,run:run&&!run.done?run:null}));
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
