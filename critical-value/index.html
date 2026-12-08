@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Critical Value: Lab Speed Round</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clinical, quick, a little playful, like a good night on the wards
+   IDEA: a lab analyzer at night: a rack of sample tubes, each cap colour a level, results print on a slip
+   PICTURE: the tube rack is the level picker; in play, the printed result slip with a draining timer
+   COLOUR and TYPE: deep analyzer navy ground, paper slip, tube-cap gold, lavender, light blue, green, red; Barlow Condensed for numbers, Barlow for text
+   LAYOUT: title, then rack, then mode and units; in play HUD, timer, slip, answers, feedback */
+:root{color-scheme:light dark;--bg:#0d1f2b;--bg2:#13293a;--ink:#eef3f5;--mute:#9fb3bf;--slip:light-dark(#fbfaf6,#18303f);--sink:light-dark(#15212a,#e9f0f3);--smute:light-dark(#5c6b75,#9db1bd);--rule:light-dark(#dfe3e2,#2b4556);--good:#3fbf7f;--bad:#ff6b5a;--cap:#e0a82e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.band{padding:clamp(20px,4vw,44px) max(5vw,16px);max-width:1100px;margin:0 auto}
+h1,h2,.num{font-family:"Barlow Condensed",Barlow,sans-serif;letter-spacing:.01em}
+h1{font-size:clamp(34px,6vw,52px);line-height:1.05;margin:0 0 6px;text-wrap:balance}
+h2{font-size:28px;line-height:1.1;margin:0 0 8px}
+.lede{color:var(--mute);margin:0;max-width:62ch}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;min-height:44px}
+button:focus-visible,.tube:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.rack{margin:26px 0 8px;background:linear-gradient(#1a3446,#112634);border-radius:18px;padding:18px 12px 0;position:relative}
+.tubes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;position:relative;z-index:1}
+.tube{background:none;color:var(--ink);display:flex;flex-direction:column;align-items:center;padding:4px 2px 12px;border-radius:12px;transition:transform .2s}
+.tube:hover{transform:translateY(-6px)}
+.tube svg{width:min(70px,100%);height:auto;display:block}
+.tube b{font-family:"Barlow Condensed";font-size:20px;line-height:1.1;margin-top:6px;text-align:center}
+.tube small{color:var(--mute);font-size:13px;text-align:center;line-height:1.3}
+.stars{font-size:14px;letter-spacing:2px;color:var(--cap);min-height:20px}
+.bar{height:22px;background:#0a1822;border-top:3px solid #2c4b60;margin:0 -12px;border-radius:0 0 18px 18px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:18px}
+.btn{background:var(--ink);color:var(--bg);padding:10px 20px;font-weight:600}
+.btn.alt{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px #3a5a70}
+.btn.red{background:var(--bad);color:#200}
+.seg{display:inline-flex;background:#0a1822;border-radius:12px;padding:4px}
+.seg button{background:none;color:var(--mute);padding:6px 14px;min-height:38px;font-weight:600}
+.seg button[aria-pressed=true]{background:#2c4b60;color:#fff}
+.note{font-size:13px;color:var(--mute);margin-top:22px;max-width:75ch}
+.hud{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:baseline;justify-content:space-between}
+.hud .num{font-size:30px;line-height:1}
+.hud span{color:var(--mute);font-size:13px;display:block}
+.timer{height:10px;background:#0a1822;border-radius:6px;margin:14px 0 18px;overflow:hidden}
+.timer i{display:block;height:100%;width:100%;background:var(--cap);border-radius:6px}
+.slip{background:var(--slip);color:var(--sink);border-radius:6px 6px 14px 14px;padding:20px clamp(16px,3vw,28px) 22px;box-shadow:0 18px 40px #0006;position:relative}
+.slip::before{content:"";position:absolute;left:0;right:0;top:-8px;height:8px;background:radial-gradient(circle at 6px 8px,var(--slip) 5px,transparent 6px) 0 0/12px 8px}
+.slip header{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--smute);border-bottom:1px dashed var(--rule);padding-bottom:8px;margin-bottom:12px}
+.stem{font-size:18px;font-weight:500;margin:0 0 12px}
+.big{font-family:"Barlow Condensed";font-size:clamp(46px,10vw,80px);line-height:1;margin:4px 0 2px}
+.big small{font-size:.38em;color:var(--smute);margin-left:8px}
+table{border-collapse:collapse;width:100%;font-size:16px}
+td{padding:6px 4px;border-bottom:1px solid var(--rule);vertical-align:baseline}
+td.v{text-align:right;font-family:"Barlow Condensed";font-size:21px;white-space:nowrap}
+td.u,td.r{color:var(--smute);font-size:13px;white-space:nowrap}
+td.r{text-align:right}
+.chip{display:inline-block;font-size:12px;padding:1px 8px;border-radius:20px;background:var(--rule);color:var(--sink);margin-left:6px}
+.opts{display:grid;gap:10px;margin-top:16px}
+.opts.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.opt{background:#1b3648;color:var(--ink);text-align:left;padding:12px 14px 12px 46px;position:relative;font-size:17px;line-height:1.3;border:2px solid transparent}
+.opts.three .opt{text-align:center;padding:14px 8px;font-family:"Barlow Condensed";font-size:24px}
+.opt kbd{position:absolute;left:12px;top:50%;transform:translateY(-50%);font:600 13px Barlow;background:#0a1822;color:var(--mute);border-radius:6px;padding:2px 7px}
+.opts.three .opt kbd{position:static;transform:none;margin-right:8px;vertical-align:middle}
+.opt:hover:not(:disabled){border-color:#4d7590}
+.opt.ok{background:#174a33;border-color:var(--good)}
+.opt.no{background:#5a2520;border-color:var(--bad)}
+.opt:disabled{cursor:default}
+.fb{margin-top:16px;background:var(--bg2);border-radius:12px;padding:16px 18px;border-left:6px solid var(--good)}
+.fb.no{border-left-color:var(--bad)}
+.fb h3{margin:0 0 6px;font:700 22px "Barlow Condensed"}
+.fb p{margin:0 0 12px;max-width:72ch}
+.pop{display:inline-block;color:var(--cap);font:700 22px "Barlow Condensed";margin-left:10px}
+.res .num{font-size:clamp(56px,12vw,96px);line-height:1}
+.miss{background:var(--bg2);border-radius:12px;padding:12px 16px;margin-top:10px}
+.miss b{display:block}
+.miss p{margin:4px 0 0;color:var(--mute);font-size:15px}
+[hidden]{display:none!important}
+@media(max-width:600px){.tube small{display:none}.tube b{font-size:16px}.opts.three .opt{font-size:20px}td.r{display:none}}
+@media(prefers-reduced-motion:reduce){.tube{transition:none}.tube:hover{transform:none}}
+</style>
+</head>
+<body>
+<main>
+<section id="menu" class="band">
+  <h1>Critical Value</h1>
+  <p class="lede">A lab values speed round for clinicians. Flag results, recall ranges, then read the patterns: anion gaps, LFTs, iron studies, thyroid, coags and blood gases. Faster answers score more, and streaks multiply.</p>
+  <div class="rack"><div class="tubes" id="tubes"></div><div class="bar"></div></div>
+  <div class="row">
+    <button class="btn red" id="codeBtn">Code blue: mixed, 3 strikes</button>
+    <div class="seg" role="group" aria-label="Units"><button id="uUS" aria-pressed="true">US units</button><button id="uSI" aria-pressed="false">SI units</button></div>
+  </div>
+  <p class="note">Uses typical adult reference ranges drawn from public sources such as MedlinePlus and NIH StatPearls; your own lab's ranges may differ. Calculation cases and explanations use US conventional units. For education only, not for clinical decisions.</p>
+</section>
+
+<section id="play" class="band" hidden>
+  <div class="hud">
+    <div><span id="hLevel">Level</span><div class="num" id="hQ">1 / 10</div></div>
+    <div><span>Streak</span><div class="num" id="hStreak">0</div></div>
+    <div><span>Score</span><div class="num" id="hScore">0</div></div>
+    <button class="btn alt" id="quit">Quit</button>
+  </div>
+  <div class="timer" aria-hidden="true"><i id="tbar"></i></div>
+  <article class="slip">
+    <header><span id="sPanel">Chemistry</span><span id="sTime">10 s</span></header>
+    <div id="sBody"></div>
+  </article>
+  <div class="opts" id="opts"></div>
+  <div class="fb" id="fb" hidden aria-live="polite"><h3 id="fbH"></h3><p id="fbW"></p><button class="btn" id="next">Next</button></div>
+</section>
+
+<section id="res" class="band res" hidden>
+  <h2 id="rTitle">Round complete</h2>
+  <div class="num" id="rScore">0</div>
+  <p class="lede" id="rLine"></p>
+  <div class="row"><button class="btn" id="again">Play again</button><button class="btn alt" id="nextLv">Next level</button><button class="btn alt" id="home">Back to the rack</button></div>
+  <div id="rMiss"></div>
+</section>
+</main>
+
+<script>
+{
+/* ---------- analytes: key, name, panel, lo, hi, unit, dec, SI factor, SI unit, SI dec, in range quiz, low meaning, high meaning ---------- */
+const A={};
+const add=(k,n,p,lo,hi,u,d,f,su,sd,rng,lw,hg,ref)=>A[k]={k,n,p,lo,hi,u,d,f,su,sd,rng,lw,hg,ref};
+add('na','Sodium','Chemistry',135,145,'mEq/L',0,1,'mmol/L',0,1,'Hyponatremia: SIADH, thiazides, heart failure, cirrhosis or volume loss. Check serum osm, urine osm and urine Na.','Hypernatremia: a free-water deficit (no access to water, insensible losses) or diabetes insipidus.');
+add('k','Potassium','Chemistry',3.5,5.0,'mEq/L',1,1,'mmol/L',1,1,'Hypokalemia: GI or renal losses, diuretics, or insulin and beta-agonists shifting K into cells. Flattened T and U waves; check magnesium.','Hyperkalemia: CKD, ACE inhibitors, ARBs, spironolactone, acidosis, tissue breakdown, or a hemolyzed sample. Get an ECG.');
+add('cl','Chloride','Chemistry',98,106,'mEq/L',0,1,'mmol/L',0,1,'Hypochloremia: vomiting or NG suction, usually with a metabolic alkalosis.','Hyperchloremia: non-gap metabolic acidosis (diarrhea, RTA) or large volumes of normal saline.');
+add('hco3','Bicarbonate (CO2)','Chemistry',22,29,'mEq/L',0,1,'mmol/L',0,1,'Low bicarbonate: metabolic acidosis, or renal compensation for chronic respiratory alkalosis. Calculate the anion gap.','High bicarbonate: metabolic alkalosis (vomiting, diuretics, mineralocorticoid excess) or compensation for chronic respiratory acidosis.');
+add('bun','BUN','Chemistry',7,20,'mg/dL',0,.357,'mmol/L urea',1,1,'Low BUN: liver disease, low protein intake or SIADH.','High BUN: reduced GFR, prerenal states, upper GI bleeding, high protein load or steroids.');
+add('cr','Creatinine','Chemistry',0.6,1.2,'mg/dL',1,88.4,'µmol/L',0,1,'Low creatinine: low muscle mass (frailty, cachexia, amputation), so eGFR may overstate kidney function.','High creatinine: reduced GFR. A rise of 0.3 mg/dL or more within 48 hours meets KDIGO criteria for AKI.');
+add('glu','Glucose, fasting','Chemistry',70,99,'mg/dL',0,.0555,'mmol/L',1,1,'Hypoglycemia: insulin or sulfonylureas, alcohol, sepsis, adrenal insufficiency or insulinoma.','Fasting 126 mg/dL or more on two occasions is diabetes; 100 to 125 is impaired fasting glucose. Stress and steroids raise it too.');
+add('ca','Calcium, total','Chemistry',8.5,10.2,'mg/dL',1,.2495,'mmol/L',2,1,'Hypocalcemia: correct for albumin first, then think hypoparathyroidism (after neck surgery), vitamin D deficiency, CKD, low magnesium or pancreatitis.','Hypercalcemia: primary hyperparathyroidism (most outpatients) or malignancy (most inpatients) explain most cases. Check PTH.');
+add('mg','Magnesium','Chemistry',1.7,2.2,'mg/dL',1,.4114,'mmol/L',2,1,'Hypomagnesemia: PPIs, diuretics, alcohol use or diarrhea. It makes hypokalemia and hypocalcemia hard to correct and raises torsades risk.','Hypermagnesemia: usually kidney failure plus magnesium intake (laxatives, antacids) or IV magnesium. Reflexes go first.');
+add('phos','Phosphorus','Chemistry',2.5,4.5,'mg/dL',1,.3229,'mmol/L',2,1,'Hypophosphatemia: refeeding, DKA treatment, alcohol use or hyperparathyroidism.','Hyperphosphatemia: CKD, tumor lysis or rhabdomyolysis.');
+add('alb','Albumin','Liver',3.5,5.0,'g/dL',1,10,'g/L',0,1,'Low albumin: poor hepatic synthesis, nephrotic syndrome, protein loss, malnutrition or inflammation (albumin falls in the acute-phase response).','High albumin: hemoconcentration from dehydration.');
+add('tbili','Bilirubin, total','Liver',0.1,1.2,'mg/dL',1,17.1,'µmol/L',0,1,null,'High bilirubin: split it into indirect (hemolysis, Gilbert) versus direct (hepatocellular or cholestatic disease).');
+add('dbili','Bilirubin, direct','Liver',0,0.3,'mg/dL',1,17.1,'µmol/L',0,0);
+add('alt','ALT','Liver',7,56,'U/L',0,1,'U/L',0,0,null,'High ALT: hepatocellular injury (fatty liver, viral, drug, ischemic). ALT is more liver-specific than AST.');
+add('ast','AST','Liver',10,40,'U/L',0,1,'U/L',0,0,null,'High AST: liver injury, but also muscle (rhabdomyolysis, MI) and hemolysis. AST:ALT above 2 suggests alcohol.');
+add('alp','Alkaline phosphatase','Liver',44,147,'U/L',0,1,'U/L',0,0,null,'High ALP: cholestasis (a high GGT confirms a liver source) or bone turnover (Paget disease, fracture healing, metastases).');
+add('ggt','GGT','Liver',9,48,'U/L',0,1,'U/L',0,0);
+add('ldh','LDH','Hematology',140,280,'U/L',0,1,'U/L',0,0,null,'High LDH: hemolysis, tissue injury, or lymphoma and other malignancies.');
+add('hgbF','Hemoglobin (adult woman)','Hematology',12.0,15.5,'g/dL',1,10,'g/L',0,1,'Anemia: classify it by MCV and reticulocyte count.','Erythrocytosis: dehydration, chronic hypoxia (COPD, sleep apnea, smoking), testosterone, EPO-secreting tumors, or polycythemia vera (JAK2).');
+add('hgbM','Hemoglobin (adult man)','Hematology',13.5,17.5,'g/dL',1,10,'g/L',0,1,'Anemia: classify it by MCV and reticulocyte count.','Erythrocytosis: dehydration, chronic hypoxia (COPD, sleep apnea, smoking), testosterone, EPO-secreting tumors, or polycythemia vera (JAK2).');
+add('hgb','Hemoglobin','Hematology',12.0,17.5,'g/dL',1,10,'g/L',0,0);
+add('wbc','WBC','Hematology',4.5,11.0,'×10³/µL',1,1,'×10⁹/L',1,1,'Leukopenia: viral infection, drugs (chemotherapy, clozapine), marrow disease or autoimmune disease. Check the ANC.','Leukocytosis: infection, steroids, stress or smoking; very high counts or blasts raise concern for leukemia.');
+add('plt','Platelets','Hematology',150,400,'×10³/µL',0,1,'×10⁹/L',0,1,'Thrombocytopenia: ITP, HIT, DIC or TTP, splenic sequestration in liver disease, drugs or marrow failure. Rule out clumping on the smear.','Thrombocytosis: usually reactive (iron deficiency, inflammation, after splenectomy); persistent counts raise concern for essential thrombocythemia.');
+add('mcv','MCV','Hematology',80,100,'fL',0,1,'fL',0,1,'Microcytosis: iron deficiency, thalassemia trait, anemia of inflammation or sideroblastic anemia.','Macrocytosis: B12 or folate deficiency, alcohol, liver disease, hypothyroidism, drugs (hydroxyurea, methotrexate) or reticulocytosis.');
+add('retic','Reticulocytes','Hematology',0.5,2.5,'%',1,1,'%',1,1,'A low retic count with anemia means underproduction: marrow failure, nutrient deficiency, CKD or inflammation.','A high retic count means the marrow is responding to blood loss or hemolysis.');
+add('ferritin','Ferritin','Hematology',20,300,'ng/mL',0,1,'µg/L',0,0,'A ferritin under 30 ng/mL is strong evidence of iron deficiency.','High ferritin: inflammation (it is an acute-phase reactant), liver disease or iron overload. Check transferrin saturation.');
+add('iron','Iron','Hematology',60,170,'µg/dL',0,.179,'µmol/L',0,0);
+add('tibc','TIBC','Hematology',250,450,'µg/dL',0,.179,'µmol/L',0,0);
+add('tsat','Transferrin saturation','Hematology',20,50,'%',0,1,'%',0,1,'Low saturation: iron deficiency or inflammation (iron locked in stores).','Saturation above 45%: screen for hereditary hemochromatosis.');
+add('hapto','Haptoglobin','Hematology',30,200,'mg/dL',0,.01,'g/L',2,0);
+add('mma','Methylmalonic acid','Hematology',null,null,'µmol/L',2,1,'µmol/L',2,0,null,null,'< 0.4');
+add('hcy','Homocysteine','Hematology',5,15,'µmol/L',0,1,'µmol/L',0,0);
+add('pt','PT','Coags',11,13.5,'s',1,1,'s',1,0);
+add('inr','INR','Coags',0.8,1.2,'',1,1,'',1,1,null,'High INR: warfarin, vitamin K deficiency, liver disease or DIC.');
+add('ptt','aPTT','Coags',25,35,'s',0,1,'s',0,1,null,'Prolonged aPTT: heparin, factor VIII, IX or XI deficiency, von Willebrand disease, or lupus anticoagulant. A mixing study separates deficiency from inhibitor.');
+add('fib','Fibrinogen','Coags',200,400,'mg/dL',0,.01,'g/L',1,1,'Low fibrinogen: DIC, dilution after massive transfusion, severe liver disease or thrombolytics.','High fibrinogen: an acute-phase reactant (inflammation, pregnancy).');
+add('ddimer','D-dimer','Coags',null,null,'ng/mL FEU',0,1,'ng/mL FEU',0,0,null,null,'< 500');
+add('tsh','TSH','Endocrine',0.4,4.0,'mIU/L',2,1,'mIU/L',2,1,'Low TSH: hyperthyroidism or over-replacement; occasionally central hypothyroidism, so read the free T4.','High TSH: primary hypothyroidism (overt if free T4 is low, subclinical if it is normal).');
+add('ft4','Free T4','Endocrine',0.8,1.8,'ng/dL',1,12.87,'pmol/L',0,1,'Low free T4: hypothyroidism; read it with TSH to tell primary from central.','High free T4: hyperthyroidism, excess levothyroxine or thyroiditis.');
+add('pth','PTH, intact','Endocrine',10,65,'pg/mL',0,.106,'pmol/L',1,0);
+add('a1c','Hemoglobin A1c','Endocrine',null,null,'%',1,null,'%',1,0,null,null,'< 5.7');
+add('lactate','Lactate','Chemistry',0.5,2.2,'mmol/L',1,1,'mmol/L',1,1,null,'High lactate: tissue hypoperfusion (shock), or type B causes such as metformin, liver failure, malignancy or seizures.');
+add('sosm','Serum osmolality','Chemistry',275,295,'mOsm/kg',0,1,'mOsm/kg',0,1,'Low serum osmolality with hyponatremia confirms true hypotonic hyponatremia.','High osmolality: hypernatremia, hyperglycemia, uremia or unmeasured osmoles such as toxic alcohols.');
+add('uosm','Urine osmolality','Chemistry',null,null,'mOsm/kg',0,1,'mOsm/kg',0,0);
+add('una','Urine sodium','Chemistry',null,null,'mEq/L',0,1,'mmol/L',0,0);
+add('uric','Uric acid','Chemistry',3.5,7.2,'mg/dL',1,59.48,'µmol/L',0,1,null,'Hyperuricemia: gout risk, CKD, diuretics, tumor lysis or high cell turnover.');
+add('ph','pH, arterial','Blood gas',7.35,7.45,'',2,1,'',2,1,'Acidemia: decide whether HCO3 (metabolic) or PaCO2 (respiratory) explains it, then check compensation.','Alkalemia: decide whether HCO3 (metabolic) or PaCO2 (respiratory) explains it, then check compensation.');
+add('pco2','PaCO2','Blood gas',35,45,'mmHg',0,.1333,'kPa',1,1,'Low PaCO2: hyperventilation (primary respiratory alkalosis) or compensation for a metabolic acidosis.','High PaCO2: hypoventilation (primary respiratory acidosis) or compensation for a metabolic alkalosis.');
+add('po2','PaO2','Blood gas',75,100,'mmHg',0,.1333,'kPa',1,1,'Hypoxemia: use the A-a gradient to split hypoventilation from V/Q mismatch, shunt or diffusion problems.','A high PaO2 on a blood gas usually reflects supplemental oxygen.');
+add('bhco3','HCO3, arterial','Blood gas',22,26,'mEq/L',0,1,'mmol/L',0,0);
+A.ph.dis=['7.25–7.35','7.45–7.55','7.15–7.25','7.40–7.60'];
+
+/* ---------- helpers ---------- */
+const $=id=>document.getElementById(id);
+const R=(a,b)=>a+Math.random()*(b-a), RI=(a,b)=>Math.floor(R(a,b+1)), pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const rd=(v,d)=>Math.round(v*10**d)/10**d;
+const fmt=(v,d)=>Math.abs(v)>=1000?v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}):v.toFixed(d);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pHof=(h,c)=>6.1+Math.log10(h/(0.03*c));
+let units='US';
+try{units=localStorage.getItem('cv-units')||'US'}catch(e){}
+const si=q=>units==='SI'&&!q.us;
+const val=(an,v,q)=>si(q)&&an.f?fmt(rd(v*an.f,an.sd),an.sd):fmt(v,an.d);
+const unit=(an,q)=>si(q)&&an.f?an.su:an.u;
+const range=(an,q)=>an.ref?an.ref:an.lo==null?'':`${val(an,an.lo,q)}–${val(an,an.hi,q)}`;
+
+/* ---------- level 1: flag it ---------- */
+const flagPool=Object.values(A).filter(a=>a.lw||a.hg);
+function genFlag(){
+  const an=pick(flagPool),kinds=['norm'];if(an.lw)kinds.push('low');if(an.hg)kinds.push('high');
+  const span=an.hi-an.lo;
+  for(let t=0;t<40;t++){
+    const kind=pick(kinds);let v;
+    if(kind==='norm')v=an.lo+span*R(.15,.85);
+    else if(kind==='high')v=an.hi+span*R(.3,1.3);
+    else{v=an.lo-span*R(.3,.9);if(v<an.lo*.3)v=an.lo*R(.3,.75)}
+    v=rd(v,an.d);
+    const ok=kind==='norm'?v>an.lo&&v<an.hi:kind==='high'?v>an.hi:v<an.lo&&v>0;
+    if(!ok)continue;
+    const a=kind==='low'?0:kind==='norm'?1:2;
+    const q={lv:1,p:an.p,three:1,o:['Low','Normal','High'],a,an,v};
+    q.w=()=>`Typical adult range ${range(an,q)} ${unit(an,q)}. `+(kind==='norm'?`${val(an,v,q)} sits inside it.`:(kind==='low'?an.lw:an.hg));
+    return q}
+  return genFlag()}
+
+/* ---------- level 2: ranges ---------- */
+const rngPool=Object.values(A).filter(a=>a.rng);
+function genRange(){
+  const an=pick(rngPool),S_=units==='SI'&&an.f,m=S_?an.f:1,d=S_?an.sd:an.d,u=S_?an.su:an.u;
+  const lo=an.lo*m,hi=an.hi*m,span=hi-lo,w=Math.max(span*.6,lo*.08),f=x=>fmt(rd(x,d),d);
+  const right=`${f(lo)}–${f(hi)}`;let dis;
+  if(an.dis)dis=shuffle(an.dis).slice(0,3);
+  else{const cand=[];for(const k of shuffle([1.2,-1.2,2.2,-2.2,3.2])){const a=lo+k*w,b=hi+k*w;if(a<=0||(u==='%'&&b>100))continue;const s=`${f(a)}–${f(b)}`;if(s!==right&&!cand.includes(s))cand.push(s)}dis=cand.slice(0,3)}
+  if(dis.length<3)return genRange();
+  return{lv:2,p:an.p,an,o:[right,...dis].map(s=>u?`${s} ${u}`:s),a:0,stem:'Typical adult reference range?',
+    w:()=>`About ${right}${u?' '+u:''} in most adult labs. ${an.lw?'Low: '+an.lw+' ':''}${an.hg?'High: '+an.hg:''}`}}
+
+/* ---------- written cases: levels 3 to 5 ---------- */
+const C=[
+[3,'Chemistry','On lisinopril and spironolactone. First ECG change you would expect?',[['k',6.9],['cr',1.8]],['Peaked T waves','Prominent U waves','Short QT interval','Delta waves'],'Rising potassium first makes T waves tall and peaked; P waves flatten and the PR and QRS widen as it climbs. A hemolyzed sample can fake hyperkalemia, so repeat it if the ECG is normal.'],
+[3,'Chemistry','Vomiting for three days. Expected ECG finding?',[['k',2.7]],['Flattened T waves with U waves','Peaked T waves','Short QT interval','Osborn (J) waves'],'Hypokalemia flattens T waves and brings out U waves, raising the risk of ventricular arrhythmias, especially with digoxin.'],
+[3,'Chemistry','Potassium stays low despite three days of oral and IV replacement. What should you check?',[['k',2.9]],['Magnesium','Phosphorus','Uric acid','Lipase'],'Low magnesium keeps the kidney wasting potassium (ROMK channels stay open), so hypokalemia will not correct until magnesium is repleted.'],
+[3,'Chemistry','Euvolemic, no diuretics. Most likely cause?',[['na',122],['sosm',254],['uosm',460],['una',62]],['SIADH','Primary polydipsia','Hypovolemia from vomiting','Pseudohyponatremia from hyperlipidemia'],'Low serum osmolality with inappropriately concentrated urine (above 100 mOsm/kg) and urine Na above 30 in a euvolemic patient fits SIADH. Polydipsia gives dilute urine, hypovolemia gives a low urine Na (off diuretics), and pseudohyponatremia has a normal serum osmolality.'],
+[3,'Chemistry','Polyuria after a head injury; the urine stays dilute.',[['na',156],['sosm',318],['uosm',110]],['Diabetes insipidus (AVP deficiency)','SIADH','Osmotic diuresis from hyperglycemia','Primary polydipsia'],'High serum sodium and osmolality with very dilute urine means the kidney is not concentrating. After head trauma that is central diabetes insipidus, now called AVP deficiency. Primary polydipsia would lower the sodium.'],
+[3,'Chemistry','Asymptomatic; kidney stone last year.',[['ca',11.3],['phos',2.2],['pth',96]],['Primary hyperparathyroidism','Humoral hypercalcemia of malignancy','Vitamin D toxicity','Milk-alkali syndrome'],'High calcium with a high (or inappropriately normal) PTH and low phosphorus is primary hyperparathyroidism. Malignancy (PTHrP), vitamin D excess and milk-alkali syndrome all suppress PTH.'],
+[3,'Chemistry','Hospitalized with poor intake. Is the calcium truly low?',[['ca',7.5],['alb',2.0]],['No: corrected calcium about 9.1 mg/dL','Yes: corrected calcium about 6.5 mg/dL','Yes: corrected calcium about 7.5 mg/dL','No: corrected calcium about 11.5 mg/dL'],'Corrected Ca = Ca + 0.8 × (4 − albumin) = 7.5 + 1.6 = 9.1 mg/dL. When it matters (critical illness, acid-base shifts), an ionized calcium settles it.',1],
+[3,'Chemistry','DKA. What is the corrected sodium?',[['na',128],['glu',680]],['About 137 mEq/L','About 128 mEq/L','About 118 mEq/L','About 150 mEq/L'],'Add 1.6 mEq/L for each 100 mg/dL of glucose above 100: 128 + 1.6 × 5.8 ≈ 137 (about 142 with the 2.4 factor some use at high glucose). Sodium will rise as glucose falls, so watch for overshoot.',1],
+[3,'Hematology','Fatigue and heavy menses.',[['hgb',9.1],['mcv',68],['ferritin',6],['tibc',470],['tsat',5]],['Iron deficiency anemia','Anemia of inflammation','Beta-thalassemia trait','Sideroblastic anemia'],'Microcytosis with ferritin under 30 ng/mL is iron deficiency; a high TIBC and very low saturation agree. In men and postmenopausal women without an obvious source, look for GI blood loss.'],
+[3,'Hematology','Paresthesias; on metformin for eight years.',[['hgb',9.4],['mcv',116],['mma',0.9],['hcy',31]],['Vitamin B12 deficiency','Folate deficiency','Alcohol-related macrocytosis','Hypothyroidism'],'Methylmalonic acid and homocysteine are both high in B12 deficiency; in folate deficiency homocysteine rises but MMA stays normal. Long-term metformin lowers B12 absorption, and the neuropathy fits.'],
+[3,'Hematology','Jaundice after starting a new antibiotic.',[['hgb',8.2],['retic',7.5],['ldh',620],['hapto',8],['tbili',3.1],['dbili',0.3]],['Hemolysis','Hepatocellular injury','Biliary obstruction','Marrow failure'],'High LDH, near-absent haptoglobin, indirect hyperbilirubinemia and a brisk reticulocyte response are the hemolysis signature. Next: smear and direct antiglobulin (Coombs) test; check G6PD after oxidant drugs.'],
+[3,'Hematology','Day 7 of heparin after hip surgery; platelets were 260 on admission. Leading concern?',[['plt',95]],['Heparin-induced thrombocytopenia','Immune thrombocytopenia (ITP)','Dilutional thrombocytopenia','Platelet clumping artifact'],'A platelet fall of more than 50% on days 5 to 10 of heparin is classic HIT. Score it with the 4Ts, stop all heparin and use a non-heparin anticoagulant while the PF4 antibody test is pending, because HIT causes clots, not bleeding.'],
+[3,'Hematology','Febrile on chemotherapy. Neutrophils are 20% of the WBC. ANC?',[['wbc',1.6]],['About 320/µL: severe neutropenia','About 1,600/µL: mild neutropenia','About 3,200/µL: normal','About 800/µL: moderate neutropenia'],'ANC = WBC × (% neutrophils + bands) = 1,600 × 0.20 = 320/µL. Under 500 is severe; with fever this is febrile neutropenia.',1],
+[3,'Hematology','Normocytic anemia. What does the reticulocyte count tell you?',[['hgb',7.8],['mcv',90],['retic',0.4]],['Underproduction: the marrow is not responding','Brisk response: suspect hemolysis or bleeding','A normal response for this degree of anemia','Lab error: it cannot be this low'],'A retic count this low with significant anemia (reticulocyte index under 2) means the marrow is not keeping up: CKD, inflammation, marrow infiltration, aplasia or early nutrient deficiency.'],
+[3,'Hematology','Diabetes, arthralgias and bronze skin.',[['ferritin',920],['tsat',78],['alt',72]],['Hereditary hemochromatosis','Anemia of inflammation','Iron deficiency','An acute-phase reaction alone'],'Transferrin saturation above 45% with a high ferritin is the screening flag for hemochromatosis; HFE testing (C282Y) comes next. Inflammation raises ferritin but not saturation.'],
+[3,'Coags','Isolated prolonged aPTT that corrects in a 1:1 mixing study. Most likely:',[['ptt',58],['pt',12.5]],['A factor deficiency (VIII, IX or XI)','Lupus anticoagulant','Warfarin effect','Vitamin K deficiency'],'Correction on mixing means something is missing, not inhibited: factor VIII, IX or XI (or XII, which does not cause bleeding). Failure to correct points to an inhibitor such as lupus anticoagulant.'],
+[3,'Coags','Isolated prolonged PT with a normal aPTT. Which factor falls first?',[['pt',17.8],['inr',1.6],['ptt',30]],['Factor VII','Factor VIII','Factor XII','Fibrinogen'],'Factor VII has the shortest half-life (about 6 hours), so the PT and INR rise first in early warfarin therapy, vitamin K deficiency and early liver disease; the aPTT follows as II, IX and X fall.'],
+[3,'Coags','Low clinical probability of DVT.',[['ddimer',310]],['Helps rule out VTE','Confirms DVT','Points to DIC','Means anticoagulation is needed'],'A D-dimer under the cutoff (often 500 ng/mL FEU, or age × 10 over age 50) in a low-probability patient makes VTE unlikely. A positive result is nonspecific: surgery, cancer, pregnancy and infection all raise it.'],
+[3,'Chemistry','Septic, MAP 58 despite fluids, now on norepinephrine.',[['lactate',5.6]],['Tissue hypoperfusion (type A)','Metformin toxicity (type B)','D-lactate from short bowel','Lab artifact'],'Vasopressors to hold MAP at 65 or more plus lactate above 2 mmol/L despite fluids defines septic shock (Sepsis-3). Trend lactate as you resuscitate. Type B causes occur without hypoperfusion.'],
+[3,'Endocrine','Asymptomatic adult; a repeat test agrees.',[['a1c',6.8]],['Diabetes','Prediabetes','Normal','Not interpretable without a fasting glucose'],'A1c of 6.5% or more on two tests (or with another abnormal test) diagnoses diabetes; 5.7 to 6.4% is prediabetes. Anemia, hemoglobin variants and recent transfusion can make A1c misleading.'],
+[3,'Liver','Pattern most suggests:',[['ast',248],['alt',96],['ggt',410]],['Alcohol-associated liver disease','Acute viral hepatitis','Acetaminophen toxicity','Choledocholithiasis'],'AST:ALT above 2 (here about 2.6) with AST under about 300 to 400 and a high GGT points to alcohol. Viral and toxic hepatitis run ALT-predominant and often in the thousands.'],
+[3,'Liver','Emergency department patient. Best fit?',[['alt',4200],['ast',5100],['alp',130],['tbili',1.4]],['Ischemic hepatitis or acetaminophen toxicity','Alcohol-associated hepatitis','Primary biliary cholangitis','Gilbert syndrome'],'Aminotransferases in the thousands mean massive hepatocyte injury: ischemia (shock liver), acetaminophen and other toxins, or acute viral hepatitis. Alcohol hepatitis rarely pushes AST past about 400. Send an acetaminophen level.'],
+[3,'Liver','Itching and dark urine. Pattern?',[['alp',520],['ggt',460],['alt',68],['tbili',3.8],['dbili',2.9]],['Cholestatic','Hepatocellular','Isolated unconjugated hyperbilirubinemia','Bone disease'],'ALP several times normal with a matching GGT, a modest ALT and conjugated hyperbilirubinemia is cholestatic. Ultrasound next, to look for duct dilation.'],
+[3,'Liver','Older adult with hip pain and a normal liver exam.',[['alp',390],['ggt',30],['ca',9.6]],['Bone source, such as Paget disease','Biliary obstruction','Drug-induced cholestasis','Hepatic metastases'],'High ALP with a normal GGT means the ALP is not from the liver. Bone is the usual source: Paget disease, osteomalacia, healing fracture or bone metastases.'],
+[3,'Liver','Yellow eyes after a weekend of fasting; otherwise well.',[['tbili',2.6],['dbili',0.2],['alt',22],['hgb',14.6],['retic',1.1]],['Gilbert syndrome','Hemolysis','Cholestasis','Dubin-Johnson syndrome'],'Mild unconjugated hyperbilirubinemia with normal enzymes, no anemia and a normal retic count, worse with fasting or illness, is Gilbert syndrome. Dubin-Johnson raises conjugated bilirubin.'],
+[3,'Chemistry','Melena.',[['bun',58],['cr',1.4],['hgb',8.9]],['Upper GI bleeding raising the BUN','Acute tubular necrosis','Rhabdomyolysis','Low protein intake'],'A BUN:Cr ratio above about 20 (here about 41) suggests prerenal physiology or an upper GI bleed: blood digested in the gut is a protein load that raises BUN.'],
+[3,'Chemistry','Oliguric AKI, no diuretics. Fractional excretion of sodium is 0.4%.',[['cr',2.6],['bun',62],['una',12]],['Prerenal azotemia','Acute tubular necrosis','Postrenal obstruction','Acute interstitial nephritis'],'FENa under 1% means the tubules are holding on to sodium, so the problem is perfusion (prerenal). Above 2% suggests tubular injury. On diuretics, use fractional excretion of urea (under 35% suggests prerenal).'],
+/* level 4: patterns */
+[4,'Endocrine','Fatigue, weight gain, cold intolerance.',[['tsh',14.2],['ft4',0.5]],['Primary hypothyroidism','Subclinical hypothyroidism','Central hypothyroidism','Nonthyroidal illness'],'High TSH with a low free T4 is overt primary hypothyroidism; Hashimoto thyroiditis is the usual cause where iodine intake is adequate.'],
+[4,'Endocrine','Routine labs, no symptoms.',[['tsh',7.1],['ft4',1.2]],['Subclinical hypothyroidism','Overt primary hypothyroidism','Central hypothyroidism','TSH-secreting adenoma'],'A mildly high TSH with a normal free T4 is subclinical hypothyroidism. Repeat in 6 to 12 weeks, since many normalize; treatment is usually considered at TSH 10 or higher, or with symptoms or pregnancy.'],
+[4,'Endocrine','Palpitations, tremor, weight loss.',[['tsh',0.02],['ft4',3.6]],['Primary hyperthyroidism','TSH-secreting pituitary adenoma','Subclinical hyperthyroidism','Nonthyroidal illness'],'Suppressed TSH with a high free T4 is primary hyperthyroidism (Graves disease, toxic nodules, thyroiditis). TSH receptor antibodies and radioiodine uptake separate the causes.'],
+[4,'Endocrine','History of pituitary surgery; fatigue.',[['tsh',0.3],['ft4',0.5]],['Central (secondary) hypothyroidism','Primary hypothyroidism','Subclinical hyperthyroidism','Primary hyperthyroidism'],'A low free T4 with a low or inappropriately normal TSH means the pituitary is not responding: central hypothyroidism. TSH screening misses it, so follow the free T4, and check cortisol before starting levothyroxine.'],
+[4,'Endocrine','Palpitations. Free T3 is 6.8 pg/mL (typical upper limit about 4.2).',[['tsh',0.05],['ft4',1.3]],['T3 toxicosis','Subclinical hyperthyroidism','Central hypothyroidism','Biotin interference'],'Suppressed TSH, a normal free T4 and a high T3 is T3 toxicosis, often early Graves disease or a toxic nodule. With a normal T3 as well, it would be subclinical hyperthyroidism.'],
+[4,'Hematology','Rheumatoid arthritis flare.',[['hgb',10.1],['mcv',84],['iron',35],['tibc',210],['tsat',12],['ferritin',340]],['Anemia of inflammation','Iron deficiency anemia','Hereditary hemochromatosis','Sideroblastic anemia'],'Low iron and saturation with a low TIBC and a normal-to-high ferritin is anemia of inflammation: hepcidin locks iron in stores. Iron deficiency raises TIBC and drops ferritin.'],
+[4,'Hematology','Mediterranean ancestry; no response to iron. RBC count is 5.9 ×10⁶/µL.',[['hgb',11.4],['mcv',63],['ferritin',88]],['Beta-thalassemia trait','Iron deficiency','Anemia of inflammation','Lead poisoning'],'A very low MCV with a high RBC count and normal ferritin points to thalassemia trait. Mentzer index (MCV ÷ RBC) = 63 ÷ 5.9 ≈ 10.7; under 13 favors thalassemia. Hemoglobin electrophoresis (raised HbA2) confirms beta trait.'],
+[4,'Coags','Septic shock, oozing from line sites.',[['plt',38],['pt',21],['ptt',52],['fib',90],['ddimer',8500]],['Disseminated intravascular coagulation','Thrombotic thrombocytopenic purpura','Liver disease alone','Heparin effect'],'Low platelets and fibrinogen, prolonged PT and aPTT and a very high D-dimer is DIC: clotting factors and platelets are being consumed. Treat the trigger and support with products if bleeding.'],
+[4,'Coags','Confusion; schistocytes on the smear.',[['plt',14],['pt',12.4],['ptt',31],['hgb',8.1],['ldh',1450],['cr',1.6]],['Thrombotic thrombocytopenic purpura','DIC','Immune thrombocytopenia','Heparin-induced thrombocytopenia'],'Microangiopathic hemolysis with severe thrombocytopenia and NORMAL PT and aPTT points to TTP. Send ADAMTS13 (under 10% confirms) and start plasma exchange without waiting; the PLASMIC score helps.'],
+[4,'Coags','Cirrhosis. Best reading of the INR?',[['pt',19.5],['inr',1.7],['ptt',38],['fib',260],['alb',2.4],['tbili',2.8]],['Reduced hepatic synthesis of clotting factors','Vitamin K deficiency that will fully correct','DIC','Lupus anticoagulant'],'The failing liver makes fewer factors (II, V, VII, IX, X), so the INR rises; low albumin agrees. Factor VIII, made outside hepatocytes, stays normal or high, which helps tell this from DIC. Hemostasis is rebalanced, so the INR overstates bleeding risk.'],
+[4,'Coags','Heavy menses, easy bruising and nosebleeds; similar family history.',[['plt',245],['pt',12.1],['ptt',39]],['von Willebrand disease','Hemophilia A','Vitamin K deficiency','Immune thrombocytopenia'],'Mucocutaneous bleeding with normal platelets and a normal or mildly long aPTT (low factor VIII, which vWF carries) suggests von Willebrand disease, the commonest inherited bleeding disorder. Test vWF antigen, activity and factor VIII.'],
+[4,'Coags','A DVT and two pregnancy losses. The aPTT does not correct on mixing.',[['ptt',47],['pt',12.2],['plt',122]],['Antiphospholipid syndrome (lupus anticoagulant)','Hemophilia A','Factor XI deficiency','von Willebrand disease'],'A long aPTT that fails to correct on mixing means an inhibitor; with thrombosis and pregnancy loss, think antiphospholipid syndrome. It clots in the body despite the prolonged test. Confirm with dRVVT and antibodies repeated at 12 weeks.'],
+[4,'Chemistry','Day 2 of induction chemotherapy for leukemia.',[['k',6.2],['phos',7.8],['uric',13.5],['ca',7.1],['cr',2.1]],['Tumor lysis syndrome','Rhabdomyolysis','Primary hyperparathyroidism','Refeeding syndrome'],'High potassium, phosphate and uric acid with low calcium (bound by phosphate) and a rising creatinine after chemotherapy is tumor lysis syndrome. Hydrate, lower urate, and watch the potassium closely.'],
+[4,'Chemistry','Day 3 of tube feeds after weeks of poor intake.',[['phos',1.1],['k',2.9],['mg',1.3]],['Refeeding syndrome','Tumor lysis syndrome','Primary hyperparathyroidism','Vitamin D toxicity'],'Feeding triggers an insulin surge that drives phosphate, potassium and magnesium into cells; hypophosphatemia is the hallmark. Start feeds slowly and replete electrolytes.'],
+[4,'Chemistry','Found down after a long lie. CK is 48,000 U/L.',[['k',5.9],['cr',2.4],['phos',6.1],['ca',7.6],['ast',410]],['Rhabdomyolysis','Tumor lysis syndrome','Prerenal AKI alone','Primary hepatic injury'],'A very high CK with AKI, high potassium and phosphate and early low calcium (it deposits in damaged muscle) is rhabdomyolysis. AST rises from muscle too, which can look like liver injury.'],
+[4,'Chemistry','Hypotension and hyperpigmentation.',[['na',128],['k',5.8],['glu',62],['hco3',19]],['Primary adrenal insufficiency','SIADH','Central adrenal insufficiency','Primary aldosteronism'],'Low sodium, high potassium, low glucose and a mild acidosis with darkened skin points to primary adrenal insufficiency: no cortisol or aldosterone, and high ACTH darkens the skin. Central disease spares aldosterone, so potassium stays normal.'],
+[4,'Chemistry','Resistant hypertension; not on diuretics.',[['na',143],['k',3.0],['hco3',31]],['Primary aldosteronism','Adrenal insufficiency','SIADH','Bartter syndrome'],'Hypertension with unprovoked hypokalemia and a metabolic alkalosis suggests primary aldosteronism. Screen with the aldosterone-to-renin ratio. Bartter syndrome causes the same labs with normal or low blood pressure.'],
+/* level 5: acid-base and gaps */
+[5,'Blood gas','Diabetic with a week of vomiting. The pH is normal. What is going on?',[['ph',7.40],['pco2',40],['bhco3',24],['na',140],['cl',86]],['Anion gap metabolic acidosis plus metabolic alkalosis','No acid-base disorder','Pure respiratory alkalosis','Non-gap metabolic acidosis'],'A normal pH is not a normal gas. AG = 140 − 86 − 24 = 30, so there is a gap acidosis (likely DKA), yet bicarbonate is 24: a metabolic alkalosis from vomiting is propping it up. The gap rose by 18 while HCO3 did not fall at all.',1],
+[5,'Blood gas','Tinnitus and tachypnea after an intentional ingestion.',[['ph',7.45],['pco2',24],['bhco3',16],['na',140],['cl',104]],['Respiratory alkalosis plus AG metabolic acidosis','Pure respiratory alkalosis','Compensated metabolic acidosis','Metabolic alkalosis'],'AG = 140 − 104 − 16 = 20, so there is a metabolic acidosis. Winter’s formula predicts PaCO2 of 1.5 × 16 + 8 = 32 ± 2; 24 is lower, so a primary respiratory alkalosis sits on top. That pair is classic salicylate toxicity.',1],
+[5,'Blood gas','Found intoxicated with blurred vision.',[['ph',7.18],['pco2',22],['bhco3',8],['na',138],['cl',100],['glu',90],['bun',14],['sosm',338]],['Toxic alcohol, such as methanol','Lactic acidosis after a seizure','Diabetic ketoacidosis','Isopropyl alcohol'],'AG = 138 − 100 − 8 = 30. Calculated osm = 2 × 138 + 90/18 + 14/2.8 = 286, so the osmolar gap is 338 − 286 = 52. A big anion gap plus a big osmolar gap means methanol or ethylene glycol; visual symptoms point to methanol. Isopropanol raises the osmolar gap without acidosis.',1]
+];
+const cases=C.map(([lv,p,stem,labs,o,w,us])=>({lv,p,stem,labs,o,a:0,w,us}));
+
+/* ---------- generated cases ---------- */
+const gas=(ph,c,h)=>[['ph',rd(ph,2)],['pco2',c],['bhco3',h]];
+const G={
+ag(){const na=RI(134,142),h=RI(10,22),ag=RI(8,28),cl=na-h-ag;if(cl<92||cl>116)return G.ag();
+  const o=[ag,ag+6,ag-6>=2?ag-6:ag+18,ag+12].map(x=>`${x} mEq/L`);
+  return{lv:4,p:'Chemistry',stem:'Calculate the anion gap.',labs:[['na',na],['cl',cl],['hco3',h]],o,a:0,us:1,
+   w:`AG = Na − (Cl + HCO3) = ${na} − (${cl} + ${h}) = ${ag}. Normal is roughly 8 to 12 (lower on many newer analyzers). ${ag>14?'This is a gap acidosis: think ketones, lactate, toxic alcohols, salicylates, uremia.':'This is not an elevated gap.'} Add about 2.5 for each 1 g/dL that albumin is below 4.`}},
+cca(){const ca=rd(R(6.8,8.3),1),al=rd(R(1.6,3.2),1),c=rd(ca+.8*(4-al),1);
+  const set=[c,rd(c-1.6,1),rd(c+1.6,1),ca];if(new Set(set).size<4||Math.abs(ca-c)<.6)return G.cca();
+  return{lv:4,p:'Chemistry',stem:'Albumin-corrected calcium?',labs:[['ca',ca],['alb',al]],o:set.map(x=>`${fmt(x,1)} mg/dL`),a:0,us:1,
+   w:`Corrected Ca = ${fmt(ca,1)} + 0.8 × (4 − ${fmt(al,1)}) = ${fmt(c,1)} mg/dL, which is ${c<8.5?'still low':c>10.2?'high':'normal'}. The correction is rough; an ionized calcium is better when it matters.`}},
+rfac(){const k=pick(['h','m','c']);const t=k==='h'?R(6,14):k==='m'?R(2.6,4.4):R(.3,1.5);const alp=k==='h'?RI(100,220):k==='m'?RI(250,450):RI(320,800);
+  const alt=Math.round(t*(alp/147)*56),r=(alt/56)/(alp/147);if((r>1.8&&r<2.2)||(r>4.6&&r<5.4))return G.rfac();
+  const a=r>5?0:r>=2?1:2;
+  return{lv:4,p:'Liver',stem:'Classify the liver injury pattern with the R factor (upper limits: ALT 56, ALP 147).',labs:[['alt',alt],['alp',alp]],o:['Hepatocellular (R above 5)','Mixed (R 2 to 5)','Cholestatic (R below 2)','Cannot classify without GGT'],a,us:1,
+   w:`R = (ALT ÷ ULN) ÷ (ALP ÷ ULN) = (${alt} ÷ 56) ÷ (${alp} ÷ 147) ≈ ${fmt(r,1)}. Above 5 is hepatocellular, below 2 cholestatic, 2 to 5 mixed. It is the standard way to classify drug-induced liver injury.`}},
+abg(){const k=RI(0,5);let h,c,txt;
+  if(k===0){h=RI(8,18);c=Math.round(1.5*h+8);txt=`Low pH with low HCO3 (${h}) is a metabolic acidosis. Winter’s formula expects PaCO2 1.5 × ${h} + 8 ≈ ${Math.round(1.5*h+8)} ± 2, and it matches.`}
+  else if(k===1){h=RI(31,40);c=Math.round(40+.7*(h-24));txt=`High pH with high HCO3 (${h}) is a metabolic alkalosis. Expected PaCO2 rises about 0.7 per 1 mEq/L of HCO3: 40 + 0.7 × ${h-24} ≈ ${c}.`}
+  else if(k===2||k===3){c=RI(58,76);const d=c-40;h=Math.round(24+(k===2?.1:.35)*d);txt=`Low pH with high PaCO2 (${c}) is a respiratory acidosis. HCO3 rises about 1 per 10 mmHg when acute and 3.5 per 10 when chronic; ${h} fits ${k===2?'acute':'chronic'}.`}
+  else{c=k===4?RI(22,30):RI(22,27);const d=40-c;h=Math.round(24-(k===4?.2:.4)*d);txt=`High pH with low PaCO2 (${c}) is a respiratory alkalosis. HCO3 falls about 2 per 10 mmHg when acute and 4 to 5 per 10 when chronic; ${h} fits ${k===4?'acute':'chronic'}.`}
+  const a=k===0?0:k===1?1:k<4?2:3;
+  return{lv:5,p:'Blood gas',stem:'Primary acid-base disorder?',labs:gas(pHof(h,c),c,h),o:['Metabolic acidosis','Metabolic alkalosis','Respiratory acidosis','Respiratory alkalosis'],a,us:1,w:txt}},
+resp(){const c=RI(58,78),d=c-40,k=RI(0,3);const acute=24+.1*d,chr=24+.35*d;
+  const h=Math.round(k===0?acute:k===1?chr:k===2?24-RI(3,6):chr+RI(6,9));
+  return{lv:5,p:'Blood gas',stem:'COPD clinic patient or acute event? Read the compensation.',labs:gas(pHof(h,c),c,h),o:['Acute respiratory acidosis','Chronic (compensated) respiratory acidosis','Respiratory acidosis plus metabolic acidosis','Respiratory acidosis plus metabolic alkalosis'],a:k,us:1,
+   w:`PaCO2 is up ${d}. Expected HCO3: acute ≈ 24 + ${fmt(d/10,1)} = ${fmt(acute,1)}; chronic ≈ 24 + 3.5 × ${fmt(d/10,1)} = ${fmt(chr,1)}. Measured ${h} ${k===0?'fits acute.':k===1?'fits chronic compensation.':k===2?'is below even the acute value, so a metabolic acidosis is also present.':'is above the chronic value, so a metabolic alkalosis (often diuretics or post-hypercapnia) is also present.'}`}},
+winter(){const h=RI(8,16),e=1.5*h+8,k=RI(0,2);let c=Math.round(k===0?e+RI(-1,1):k===1?e+RI(7,12):e-RI(6,9));if(c<10)return G.winter();
+  return{lv:5,p:'Blood gas',stem:'Metabolic acidosis. Is the respiratory compensation appropriate?',labs:gas(pHof(h,c),c,h),o:['Appropriate compensation','Plus a respiratory acidosis','Plus a respiratory alkalosis','Primary respiratory acidosis only'],a:k,us:1,
+   w:`Winter’s formula: expected PaCO2 = 1.5 × ${h} + 8 = ${fmt(e,1)} ± 2. Measured ${c} is ${k===0?'within range, so compensation is appropriate.':k===1?'too high: the lungs are not keeping up (fatigue, sedation, neuromuscular weakness).':'too low: there is a separate respiratory alkalosis (sepsis, salicylates, liver disease, pain).'}`}},
+delta(){const na=RI(136,142),ag=RI(20,30),k=RI(0,2),t=k===0?R(.3,.75):k===1?R(1.25,1.75):R(2.3,3.2);const h=Math.round(24-(ag-12)/t),cl=na-ag-h,r=(ag-12)/(24-h);
+  if(h>21||h<4||cl<88||cl>118||(r>.8&&r<1.2)||(r>1.8&&r<2.2))return G.delta();
+  const a=r<1?1:r<=2?0:2;
+  return{lv:5,p:'Chemistry',stem:'Gap acidosis confirmed. What else is hiding? Use the delta ratio.',labs:[['na',na],['cl',cl],['hco3',h]],o:['Anion gap acidosis alone','Plus a non-gap (hyperchloremic) acidosis','Plus a metabolic alkalosis','No anion gap acidosis at all'],a,us:1,
+   w:`AG = ${na} − ${cl} − ${h} = ${ag}. Delta ratio = (AG − 12) ÷ (24 − HCO3) = ${ag-12} ÷ ${24-h} ≈ ${fmt(r,1)}. Under 1 means HCO3 fell more than the gap explains (add a non-gap acidosis); 1 to 2 is a pure gap acidosis; above 2 means HCO3 is too high (add a metabolic alkalosis).`}},
+osm(){const na=RI(134,142),g=RI(85,160),b=RI(8,24),calc=2*na+g/18+b/2.8,k=RI(0,1),gap=k?RI(24,55):RI(-2,7),m=Math.round(calc+gap),gg=Math.round(m-calc);
+  const o=[gg,gg+16,gg-16,gg+32];
+  return{lv:5,p:'Chemistry',stem:'Calculate the osmolar gap.',labs:[['na',na],['glu',g],['bun',b],['sosm',m]],o:o.map(x=>`${x} mOsm/kg`),a:0,us:1,
+   w:`Calculated osm = 2 × ${na} + ${g}/18 + ${b}/2.8 ≈ ${Math.round(calc)}. Gap = ${m} − ${Math.round(calc)} = ${gg}. ${gg>10?'Above about 10 suggests unmeasured osmoles: methanol, ethylene glycol, isopropanol, or ethanol (add ethanol/3.7 if measured).':'Under 10 is normal.'}`}},
+aa(){const k=RI(0,1),c=k?RI(28,38):RI(58,72),g=k?RI(30,55):RI(4,12),pa=150-c/.8,o2=Math.round(pa-g),gg=Math.round(pa-o2),age=RI(30,70),norm=Math.round(age/4+4),dec=k?RI(5,9):RI(30,45);
+  const opts=[`${gg}: normal, so hypoventilation`,`${gg}: elevated, so V/Q mismatch, shunt or diffusion`,`${dec}: normal, so hypoventilation`,`${dec}: elevated, so V/Q mismatch, shunt or diffusion`];
+  return{lv:5,p:'Blood gas',stem:`Age ${age}, room air at sea level. A-a gradient and meaning?`,labs:[['po2',o2],['pco2',c]],o:opts,a:k?1:0,us:1,
+   w:`PAO2 = 150 − PaCO2/0.8 = 150 − ${c}/0.8 = ${fmt(pa,1)}. A-a = ${fmt(pa,1)} − ${o2} ≈ ${gg}. Expected for age is about age/4 + 4 = ${norm}. ${k?'Elevated: the lung itself is the problem (PE, pneumonia, edema, shunt).':'Normal: the hypoxemia is all hypoventilation (opioids, sedation, neuromuscular disease).'}`}},
+uag(){const k=RI(0,1),n=RI(30,80),kk=RI(15,45),g=k?RI(10,35):-RI(15,40),cl=n+kk-g;
+  return{lv:5,p:'Chemistry',stem:`Non-gap metabolic acidosis (serum AG normal). Urine sodium ${n}, potassium ${kk}, chloride ${cl} mEq/L. Most likely cause?`,labs:[['na',139],['cl',114],['hco3',15]],o:['Diarrhea (GI bicarbonate loss)','Distal (type 1) renal tubular acidosis','Diabetic ketoacidosis','Vomiting'],a:k,us:1,
+   w:`Urine AG = Na + K − Cl = ${n} + ${kk} − ${cl} = ${g}. ${k?'Positive: the kidney is not excreting ammonium (as NH4Cl), pointing to a renal cause such as distal RTA.':'Negative: the kidney is excreting plenty of ammonium (NH4Cl), the normal response to GI bicarbonate loss such as diarrhea.'}`}}
+};
+const gens={4:['ag','cca','rfac'],5:['abg','resp','winter','delta','osm','aa','uag']};
+
+/* ---------- levels ---------- */
+const LV=[null,
+ {n:'Flag it',d:'Low, normal or high?',t:8,cap:'#e0a82e',tube:'Gold top'},
+ {n:'Ranges',d:'Name the reference range',t:12,cap:'#9a7bdc',tube:'Lavender top'},
+ {n:'What it means',d:'Read the abnormal result',t:20,cap:'#4ea8de',tube:'Light blue top'},
+ {n:'Patterns',d:'Thyroid, iron, coags, LFTs',t:25,cap:'#35b37a',tube:'Green top'},
+ {n:'Acid-base',d:'Gases, gaps, A-a, delta',t:35,cap:'#e2574c',tube:'Red top'}];
+
+function draw(lv){
+  if(lv===1)return genFlag();
+  if(lv===2)return genRange();
+  const pool=cases.filter(c=>c.lv===lv&&!used.has(c));
+  const useGen=gens[lv]&&(pool.length===0||Math.random()<(lv===5?.65:.3));
+  if(useGen)return G[pick(gens[lv])]();
+  if(!pool.length){used.clear();return draw(lv)}
+  const c=pick(pool);used.add(c);return c}
+
+/* ---------- state ---------- */
+let best={};try{best=JSON.parse(localStorage.getItem('cv-best')||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem('cv-best',JSON.stringify(best))}catch(e){}};
+const used=new Set();
+let S=null,raf=0;
+
+function rack(){
+  $('tubes').innerHTML=[1,2,3,4,5].map(i=>{const L=LV[i],b=best[i]||{},fill=Math.min(1,(b.c||0)/10),st=b.c>=10?3:b.c>=8?2:b.c>=6?1:0,h=Math.round(86*fill);
+   return`<button class="tube" data-lv="${i}" aria-label="Level ${i}: ${L.n}. Best ${b.s||0} points"><svg viewBox="0 0 60 150" aria-hidden="true">
+   <rect x="16" y="30" width="28" height="112" rx="14" fill="#ffffff22" stroke="#cfe0ea88" stroke-width="2"/>
+   <rect x="18" y="${138-h}" width="24" height="${h}" rx="10" fill="${L.cap}" opacity=".55"/>
+   <rect x="21" y="38" width="5" height="90" rx="2.5" fill="#ffffff40"/>
+   <rect x="11" y="10" width="38" height="26" rx="6" fill="${L.cap}"/><rect x="11" y="26" width="38" height="10" fill="#0003"/><rect x="15" y="13" width="30" height="4" rx="2" fill="#fff5"/>
+   </svg><span class="stars">${'★'.repeat(st)}${'☆'.repeat(3-st)}</span><b>${i}. ${L.n}</b><small>${L.d}</small><small>${b.s?'Best '+b.s:L.t+' s per item'}</small></button>`}).join('');
+  for(const el of document.querySelectorAll('.tube'))el.onclick=()=>start(+el.dataset.lv)}
+
+function show(id){for(const s of['menu','play','res'])$(s).hidden=s!==id;window.scrollTo(0,0)}
+
+function start(lv){S={lv,code:lv===0,i:0,n:lv===0?Infinity:10,score:0,streak:0,correct:0,strikes:0,miss:[]};show('play');ask()}
+
+function ask(){
+  const lv=S.code?pick([1,1,2,3,3,4,4,5]):S.lv;
+  const q=draw(lv);q.lv=lv;S.q=q;S.done=false;
+  const L=LV[lv];
+  document.documentElement.style.setProperty('--cap',L.cap);
+  $('hLevel').textContent=S.code?`Code blue · strikes ${'✕'.repeat(S.strikes)}${'○'.repeat(3-S.strikes)}`:`Level ${lv}: ${L.n}`;
+  $('hQ').textContent=S.code?`#${S.i+1}`:`${S.i+1} / 10`;
+  $('hStreak').textContent=S.streak+(S.streak>=6?' ×2':S.streak>=3?' ×1.5':'');
+  $('hScore').textContent=S.score;
+  $('sPanel').innerHTML=esc(q.p)+(q.us&&units==='SI'?'<span class="chip">US units</span>':'');
+  let body='';
+  if(lv===1){const an=q.an;body=`<p class="stem">${esc(an.n)}</p><div class="big">${val(an,q.v,q)}<small>${esc(unit(an,q))}</small></div>`}
+  else if(lv===2){body=`<p class="stem">${esc(q.stem)}</p><div class="big" style="font-size:clamp(34px,7vw,52px)">${esc(q.an.n)}</div>`}
+  else{body=`<p class="stem">${esc(q.stem)}</p><table><tbody>${q.labs.map(([k,v])=>{const an=A[k];return`<tr><td>${esc(an.n)}</td><td class="v">${val(an,v,q)}</td><td class="u">${esc(unit(an,q))}</td><td class="r">${esc(range(an,q))}</td></tr>`}).join('')}</tbody></table>`}
+  $('sBody').innerHTML=body;
+  const order=q.three?[0,1,2]:shuffle(q.o.map((_,i)=>i));S.order=order;
+  const box=$('opts');box.className='opts'+(q.three?' three':'');
+  box.innerHTML=order.map((oi,n)=>`<button class="opt" data-i="${oi}"><kbd>${n+1}</kbd>${esc(q.o[oi])}</button>`).join('');
+  for(const b of box.querySelectorAll('.opt'))b.onclick=()=>answer(+b.dataset.i);
+  $('fb').hidden=true;
+  S.t0=performance.now();S.T=L.t*1000;cancelAnimationFrame(raf);tick()}
+
+function tick(){
+  const left=Math.max(0,S.T-(performance.now()-S.t0));
+  $('tbar').style.width=(left/S.T*100)+'%';$('sTime').textContent=Math.ceil(left/1000)+' s';
+  if(left<=0){answer(-1);return}
+  raf=requestAnimationFrame(tick)}
+
+function answer(i){
+  if(S.done)return;S.done=true;cancelAnimationFrame(raf);
+  const q=S.q,ok=i===q.a,left=Math.max(0,S.T-(performance.now()-S.t0))/1000;
+  let gain=0;
+  if(ok){S.streak++;S.correct++;const mult=S.streak>=6?2:S.streak>=3?1.5:1;gain=Math.round((100+Math.round(left*10))*mult);S.score+=gain}
+  else{S.streak=0;S.strikes++;S.miss.push(q)}
+  for(const b of document.querySelectorAll('.opt')){const bi=+b.dataset.i;b.disabled=true;if(bi===q.a)b.classList.add('ok');else if(bi===i)b.classList.add('no')}
+  const why=typeof q.w==='function'?q.w():q.w;q.why=why;
+  $('fb').hidden=false;$('fb').className='fb'+(ok?'':' no');
+  $('fbH').innerHTML=(ok?'Correct':i<0?'Time’s up':'Not quite')+(ok?`<span class="pop">+${gain}</span>`:` <span style="font-weight:600;font-size:18px">Answer: ${esc(q.o[q.a])}</span>`);
+  $('fbW').textContent=why;
+  $('hScore').textContent=S.score;$('hStreak').textContent=S.streak;
+  S.i++;
+  const over=S.code?S.strikes>=3:S.i>=S.n;
+  $('next').textContent=over?'See results':'Next';
+  $('next').focus({preventScroll:true});
+  $('fb').scrollIntoView({block:'nearest',behavior:'smooth'})}
+
+function next(){
+  const over=S.code?S.strikes>=3:S.i>=S.n;
+  if(over)finish();else ask()}
+
+function finish(){
+  const key=S.code?'code':S.lv,b=best[key]||{};
+  const nb=S.score>(b.s||0);
+  best[key]={s:Math.max(S.score,b.s||0),c:Math.max(S.correct,b.c||0)};save();
+  $('rTitle').textContent=S.code?'Code called':`Level ${S.lv}: ${LV[S.lv].n} complete`;
+  $('rScore').textContent=S.score;
+  $('rLine').textContent=S.code?`${S.correct} right before three strikes.${nb?' New best.':' Best '+best.code.s+'.'}`:`${S.correct} of 10 right.${nb?' New best.':' Best '+best[key].s+'.'} ${S.correct>=8?'Ready for the next tube.':'Run it again to lock it in.'}`;
+  $('nextLv').hidden=S.code||S.lv>=5;
+  $('rMiss').innerHTML=S.miss.length?`<h2 style="margin-top:26px">Review</h2>`+S.miss.map(q=>`<div class="miss"><b>${esc(q.lv===1?q.an.n+' '+val(q.an,q.v,q)+' '+unit(q.an,q):q.lv===2?q.an.n:q.stem)}</b><p>Answer: ${esc(q.o[q.a])}. ${esc(q.why||'')}</p></div>`).join(''):'';
+  show('res')}
+
+/* ---------- wiring ---------- */
+$('next').onclick=next;
+$('quit').onclick=()=>{cancelAnimationFrame(raf);rack();show('menu')};
+$('home').onclick=()=>{rack();show('menu')};
+$('again').onclick=()=>start(S.code?0:S.lv);
+$('nextLv').onclick=()=>start(S.lv+1);
+$('codeBtn').onclick=()=>start(0);
+function setUnits(u){units=u;try{localStorage.setItem('cv-units',u)}catch(e){}$('uUS').setAttribute('aria-pressed',u==='US');$('uSI').setAttribute('aria-pressed',u==='SI')}
+$('uUS').onclick=()=>setUnits('US');$('uSI').onclick=()=>setUnits('SI');
+document.addEventListener('keydown',e=>{
+  if($('play').hidden||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(!S.done){const n=parseInt(e.key,10);if(n>=1&&n<=S.order.length){e.preventDefault();answer(S.order[n-1])}}
+  else if(e.key==='Enter'&&document.activeElement!==$('next')){e.preventDefault();next()}});
+setUnits(units);rack();
+window.__cv={A,cases,G,genFlag,genRange};
+}
+</script>
+</body>
+</html>
