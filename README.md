@@ -8,7 +8,7 @@ Three small browser games for nurse practitioner pharmacology study. Each one is
 | Suffix Match | `suffix-match/` | Match drug name stems (like -olol, -pril) to their class |
 | Case Battles | `case-battles/` | Short clinical cases against "boss" conditions |
 
-Play online: https://stonicher.github.io/np/
+Play online: https://stonicher.github.io/NP/ (once GitHub Pages is turned on)
 
 ## Disclaimer
 
