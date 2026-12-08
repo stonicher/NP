@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drug Match-Up</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday study game for practicing clinicians: brisk, clinical, a little playful
+   IDEA a pharmacy counter: Rx labels on the left, answer stickers on the right, a pharmacist's note slip
+   PICTURE the live board of five Rx labels and five answer tiles, matched pairs turning emerald
+   COLOUR white ground, emerald #00a86b header block, pale pink #ffd6e0 note slip, black ink
+   TYPE Schibsted Grotesk 800 for titles and drug names, Schibsted Grotesk for text
+   LAYOUT title band with score; board in two columns at every width; note slip under it; study deck folded below */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0b0f0d,#eaf5ef);--mut:light-dark(#4b5752,#9db5a9);--em:#00a86b;--emd:light-dark(#007a4e,#3ad49a);--pk:light-dark(#ffd6e0,#3a1f28);--pkink:light-dark(#3a0d1b,#ffd6e0);--card:light-dark(#ffffff,#0b241a);--line:light-dark(#0b0f0d,#5f8b77);--soft:light-dark(#eef7f2,#0e2c20);--bad:light-dark(#c8102e,#ff6b80)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.top{background:var(--em);color:#04140d;padding:18px max(4vw,16px) 14px}
+.wrap{max-width:1100px;margin:0 auto}
+.hd{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px}
+h1{font-weight:800;font-size:clamp(32px,5vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0}
+.sub{margin:4px 0 0;font-size:15px;max-width:44ch}
+.stats{display:flex;gap:8px;flex-wrap:wrap}
+.st{background:#04140d;color:#fff;border-radius:10px;padding:6px 12px;min-width:76px}
+.st b{display:block;font-size:22px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.st span{font-size:13px;opacity:.8}
+.modes{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.modes button{font:inherit;font-size:15px;font-weight:700;border:2px solid #04140d;background:transparent;color:#04140d;border-radius:999px;padding:8px 16px;min-height:44px;cursor:pointer}
+.modes button[aria-pressed=true]{background:#04140d;color:#fff}
+.modes button:focus-visible,.cd:focus-visible,.btn:focus-visible{outline:3px solid var(--pkink);outline-offset:2px}
+main{padding:18px max(4vw,16px) 40px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.bar h2{margin:0;font-size:20px;font-weight:800}
+.pips{display:flex;gap:6px;align-items:center;color:var(--mut);font-size:14px;white-space:nowrap}
+.pip{width:26px;height:8px;border-radius:4px;background:var(--soft);border:1px solid var(--line)}
+.pip.on{background:var(--em)}
+.board{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px clamp(10px,3vw,28px)}
+.col{display:grid;gap:10px;align-content:start}
+.colh{font-size:14px;font-weight:700;color:var(--mut);margin:0 0 -2px}
+.cd{font:inherit;text-align:left;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:10px;padding:0;min-height:64px;cursor:pointer;position:relative;overflow:hidden;transition:transform .12s}
+.cd:hover{transform:translateY(-1px)}
+.rx{display:grid;grid-template-rows:auto 1fr}
+.rx .lab{background:var(--ink);color:var(--bg);font-size:12px;font-weight:700;padding:3px 10px;display:flex;justify-content:space-between}
+.rx .nm{padding:8px 10px 10px;font-weight:800;font-size:clamp(16px,2.2vw,19px);line-height:1.2;border-left:8px solid var(--pk)}
+.ans{padding:10px 12px;font-size:15px;line-height:1.3;display:flex;align-items:center;border-style:dashed}
+.cd.sel{border-color:var(--em);box-shadow:0 0 0 3px var(--em)}
+.cd.sel .nm{border-left-color:var(--em)}
+.cd.ok{background:var(--soft);border-color:var(--em);border-style:solid;cursor:default;transform:none}
+.cd.ok .lab{background:var(--emd)}
+.cd.ok .nm{border-left-color:var(--em)}
+.cd.ok::after{content:"✓";position:absolute;right:8px;top:6px;font-size:15px;font-weight:800;color:var(--emd)}
+.ans{padding-right:26px}
+.cd.no{border-color:var(--bad);animation:shk .35s}
+@keyframes shk{25%{transform:translateX(-5px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
+.note{margin-top:16px;background:var(--pk);color:var(--pkink);border-radius:12px;padding:14px 16px;min-height:86px}
+.note h3{margin:0 0 4px;font-size:15px;font-weight:800}
+.note p{margin:0;font-size:16px}
+.note .pts{font-weight:800;white-space:nowrap}
+.end{border:2px solid var(--line);border-radius:14px;padding:clamp(16px,3vw,28px);background:var(--card)}
+.end h2{font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0 0 6px;font-weight:800}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:10px;margin:14px 0}
+.big div{background:var(--soft);border-radius:10px;padding:10px 12px}
+.big b{display:block;font-size:clamp(24px,4vw,34px);font-weight:800;font-variant-numeric:tabular-nums}
+.big span{font-size:14px;color:var(--mut)}
+.miss{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:8px}
+.miss li{border-left:6px solid var(--bad);padding:6px 10px;background:var(--soft);border-radius:0 8px 8px 0}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.btn{font:inherit;font-weight:800;font-size:16px;min-height:44px;padding:10px 18px;border-radius:999px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+.btn.alt{background:transparent;color:var(--ink)}
+.deck{margin-top:28px;border-top:2px solid var(--line);padding-top:14px}
+.deck summary{font-weight:800;font-size:18px;cursor:pointer;min-height:44px;display:flex;align-items:center}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:10px 0 18px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid color-mix(in srgb,var(--line) 30%,transparent);vertical-align:top}
+th{font-size:14px;color:var(--mut)}
+td:first-child{font-weight:700;white-space:nowrap}
+.fine{font-size:14px;color:var(--mut);margin-top:18px;max-width:80ch}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid color-mix(in srgb,var(--line) 30%,transparent)}.stack td{border:0;padding:2px 0;white-space:normal}.stack td::before{content:attr(data-l) ": ";font-weight:700;color:var(--mut)}.stack td:first-child::before{content:none}.ans{font-size:14px;padding:8px 9px}.rx .nm{padding:7px 8px 9px}.st{min-width:64px;padding:5px 9px}.st b{font-size:19px}}
+@media(prefers-reduced-motion:reduce){.cd{transition:none}.cd.no{animation:none}}
+</style>
+</head>
+<body>
+<header class="top">
+ <div class="wrap">
+  <div class="hd">
+   <div>
+    <h1>Drug Match-Up</h1>
+    <p class="sub">Tap a drug, then the answer that fits. Three boards a shift, five pairs each.</p>
+   </div>
+   <div class="stats" aria-live="polite">
+    <div class="st"><b id="sc">0</b><span>Score</span></div>
+    <div class="st"><b id="sk">0</b><span>Streak</span></div>
+    <div class="st"><b id="bs">0</b><span>Best</span></div>
+   </div>
+  </div>
+  <div class="modes" id="modes" role="group" aria-label="Game mode">
+   <button id="m-shift" data-m="shift">Full shift</button>
+   <button id="m-cls" data-m="cls">Classes</button>
+   <button id="m-ae" data-m="ae">Adverse effects</button>
+   <button id="m-ix" data-m="ix">Interactions</button>
+  </div>
+ </div>
+</header>
+<main>
+ <div class="wrap">
+  <div id="game"></div>
+  <details class="deck">
+   <summary>Study the full deck</summary>
+   <h3>Drugs, classes and hallmark adverse effects</h3>
+   <div class="scroll"><table class="stack" id="tD"><thead><tr><th>Drug</th><th>Class</th><th>Hallmark adverse effects</th></tr></thead><tbody></tbody></table></div>
+   <h3>Interactions</h3>
+   <div class="scroll"><table class="stack" id="tI"><thead><tr><th>Combination</th><th>What happens</th><th>Why</th></tr></thead><tbody></tbody></table></div>
+  </details>
+  <p class="fine">For education and self-study only, not for clinical decisions. Always check current prescribing information. Facts are written from FDA labeling (DailyMed), FDA safety communications and StatPearls; dose figures are typical label guidance.</p>
+ </div>
+</main>
+<script>
+{
+const D=[
+{n:'Lisinopril',c:'ACE inhibitor',a:'Dry cough and angioedema',t:'ras',x:'Blocking ACE lets bradykinin build up, causing a persistent dry cough and, rarely, angioedema, which is more common in Black patients.'},
+{n:'Losartan',c:'Angiotensin II receptor blocker (ARB)',a:'Hyperkalemia and fetal toxicity, with little cough',t:'ras K',x:'ARBs block the AT1 receptor without raising bradykinin, so cough is uncommon; like ACE inhibitors they raise potassium and are contraindicated in pregnancy.'},
+{n:'Spironolactone',c:'Mineralocorticoid receptor antagonist',a:'Gynecomastia and hyperkalemia',t:'K',x:'It blocks aldosterone, so potassium rises; its antiandrogen effect causes gynecomastia (eplerenone is more selective and rarely does).'},
+{n:'Furosemide',c:'Loop diuretic',a:'Hypokalemia and ototoxicity',t:'lyte',x:'Blocking NKCC2 in the thick ascending limb wastes potassium and magnesium; fast, high-dose IV use can damage hearing.'},
+{n:'Hydrochlorothiazide',c:'Thiazide diuretic',a:'Hyponatremia, hyperuricemia and hypercalcemia',t:'lyte Na',x:'Thiazides block the distal NCC transporter, causing hyponatremia, gout flares from raised urate, and mild hypercalcemia.'},
+{n:'Amlodipine',c:'Dihydropyridine calcium channel blocker',a:'Dose-related ankle edema',t:'edema',x:'Arteriolar dilation without matching venous dilation raises capillary pressure, so ankle edema grows with dose.'},
+{n:'Diltiazem',c:'Non-dihydropyridine calcium channel blocker',a:'Bradycardia and AV block',t:'brady',x:'Diltiazem slows SA and AV node conduction, so it can cause bradycardia and heart block, especially with beta-blockers.'},
+{n:'Metoprolol',c:'Cardioselective beta-1 blocker',a:'Bradycardia, fatigue and masked hypoglycemia',t:'brady',x:'Beta-1 blockade slows the heart and blunts the tremor and tachycardia that warn of hypoglycemia.'},
+{n:'Amiodarone',c:'Class III antiarrhythmic',a:'Pulmonary fibrosis and thyroid dysfunction',t:'lung',x:'Iodine-rich and stored in tissue for months, it can cause lung toxicity, hypo- or hyperthyroidism, liver injury and blue-gray skin.'},
+{n:'Digoxin',c:'Cardiac glycoside',a:'Nausea and yellow-green visual halos',t:'brady',x:'Na/K-ATPase inhibition raises cardiac contractility; toxicity shows as GI upset, visual changes and arrhythmias, worse with hypokalemia.'},
+{n:'Warfarin',c:'Vitamin K antagonist',a:'Skin necrosis early in therapy',t:'bleed',x:'Protein C falls before the clotting factors do, causing a transient hypercoagulable state and skin necrosis; bleeding is tracked with the INR.'},
+{n:'Apixaban',c:'Direct factor Xa inhibitor',a:'Bleeding, reversed by andexanet alfa',t:'bleed',x:'It inhibits factor Xa directly with no routine monitoring; andexanet alfa is the specific reversal agent.'},
+{n:'Clopidogrel',c:'P2Y12 inhibitor',a:'Weaker effect in CYP2C19 poor metabolizers',t:'bleed',x:'A prodrug activated by CYP2C19, so poor metabolizers get less platelet inhibition (a boxed warning); bleeding and rare TTP also occur.'},
+{n:'Heparin',c:'Antithrombin-dependent anticoagulant',a:'Heparin-induced thrombocytopenia (HIT)',t:'bleed plt',x:'Antibodies to heparin-PF4 complexes drop platelets, usually 5 to 10 days in, and paradoxically cause clots.'},
+{n:'Atorvastatin',c:'HMG-CoA reductase inhibitor',a:'Myalgia, myopathy and rare rhabdomyolysis',t:'mus',x:'Statin muscle toxicity rises with dose and with CYP3A4 inhibitors; transaminase rises can also occur.'},
+{n:'Metformin',c:'Biguanide',a:'GI upset and vitamin B12 deficiency',t:'gi',x:'It cuts hepatic glucose output; GI upset and B12 deficiency are common, and lactic acidosis is rare but serious in poor renal function.'},
+{n:'Empagliflozin',c:'SGLT2 inhibitor',a:'Genital yeast infections and euglycemic DKA',t:'',x:'Glucose spilled into the urine feeds genital mycotic infections; ketoacidosis can occur even with near-normal glucose.'},
+{n:'Semaglutide',c:'GLP-1 receptor agonist',a:'Nausea, vomiting and pancreatitis',t:'gi',x:'Slowed gastric emptying drives GI effects; it carries a thyroid C-cell tumor boxed warning and is avoided with MTC or MEN2 history.'},
+{n:'Glipizide',c:'Sulfonylurea',a:'Hypoglycemia and weight gain',t:'wt',x:'It closes beta-cell K-ATP channels to release insulin whatever the glucose level, so hypoglycemia is the key risk.'},
+{n:'Pioglitazone',c:'Thiazolidinedione',a:'Fluid retention and heart failure',t:'edema wt',x:'PPAR-gamma activation raises renal sodium retention; it carries a heart failure boxed warning and raises fracture risk.'},
+{n:'Levothyroxine',c:'Synthetic T4 (thyroid hormone)',a:'Atrial fibrillation and bone loss when overtreated',t:'bone',x:'Too high a dose mimics hyperthyroidism, raising AF risk in older adults and speeding bone loss.'},
+{n:'Omeprazole',c:'Proton pump inhibitor',a:'C. difficile infection and hypomagnesemia',t:'',x:'Long-term acid suppression is linked to C. difficile, low magnesium and fractures.'},
+{n:'Allopurinol',c:'Xanthine oxidase inhibitor',a:'SJS/TEN and DRESS',t:'skin',x:'Severe cutaneous reactions are rare but serious; HLA-B*58:01 carriers are at much higher risk.'},
+{n:'Prednisone',c:'Glucocorticoid',a:'Hyperglycemia, osteoporosis and adrenal suppression',t:'bone',x:'Chronic use raises glucose, thins bone and suppresses the HPA axis, so long courses need tapering.'},
+{n:'Sertraline',c:'Selective serotonin reuptake inhibitor (SSRI)',a:'Sexual dysfunction and SIADH-related hyponatremia',t:'sero Na',x:'SSRIs commonly cause sexual dysfunction and can cause SIADH, especially in older adults.'},
+{n:'Ciprofloxacin',c:'Fluoroquinolone',a:'Tendinopathy and tendon rupture',t:'qt',x:'Risk rises with age, steroids and transplant; QT prolongation and aortic aneurysm are also labeled warnings.'},
+{n:'TMP-SMX',c:'Folate synthesis inhibitor combination',a:'Hyperkalemia and a creatinine rise',t:'K skin kid',x:'Trimethoprim blocks ENaC like amiloride (raising potassium) and blocks creatinine secretion; severe rashes can also occur.'},
+{n:'Vancomycin',c:'Glycopeptide',a:'Nephrotoxicity and infusion flushing',t:'kid',x:'Kidney injury rises with high troughs and piperacillin-tazobactam; fast infusion causes histamine-mediated flushing.'},
+{n:'Linezolid',c:'Oxazolidinone',a:'Thrombocytopenia with longer courses',t:'plt sero',x:'Myelosuppression rises after about two weeks; as a weak MAO inhibitor it can cause serotonin syndrome with SSRIs.'},
+{n:'Nitrofurantoin',c:'Nitrofuran urinary antibacterial',a:'Acute and chronic pulmonary reactions',t:'lung',x:'Lung reactions range from acute hypersensitivity to chronic fibrosis; it is avoided when CrCl is under 30.'},
+{n:'Ondansetron',c:'5-HT3 receptor antagonist',a:'QT prolongation, headache and constipation',t:'qt',x:'Dose-related QT prolongation matters most with IV dosing, electrolyte problems or other QT drugs.'},
+{n:'Tramadol',c:'Weak mu-opioid agonist with SNRI action',a:'Seizures and serotonin syndrome',t:'sero',x:'It lowers the seizure threshold and blocks serotonin and norepinephrine reuptake; CYP2D6 status changes its opioid effect.'},
+{n:'Gabapentin',c:'Gabapentinoid (alpha-2-delta ligand)',a:'Sedation and respiratory depression with opioids',t:'edema',x:'It causes dizziness and drowsiness, and FDA warns of breathing problems with opioids or in lung disease; it also causes edema.'},
+{n:'Lithium',c:'Mood stabilizer',a:'Tremor and nephrogenic diabetes insipidus',t:'',x:'Lithium blunts the kidney response to ADH and commonly causes tremor and hypothyroidism; levels need monitoring.'},
+{n:'Methotrexate',c:'Antimetabolite (DHFR inhibitor)',a:'Mucositis and myelosuppression',t:'plt',x:'Folate antagonism hits fast-dividing cells; folic acid helps, and liver and lung toxicity also occur.'},
+{n:'Tamsulosin',c:'Alpha-1A adrenergic blocker',a:'Intraoperative floppy iris syndrome',t:'',x:'Alpha-1A blockade in the iris dilator muscle can complicate cataract surgery; orthostatic dizziness also occurs.'},
+{n:'Alendronate',c:'Bisphosphonate',a:'Pill esophagitis and jaw osteonecrosis',t:'bone',x:'Take upright with a full glass of water 30 minutes before food; ONJ and atypical femur fractures are rare.'}
+];
+const I=[
+{n:'Simvastatin + clarithromycin',a:'Myopathy and rhabdomyolysis',t:'mus',x:'Clarithromycin is a strong CYP3A4 inhibitor that sends simvastatin levels up; the combination is contraindicated.'},
+{n:'Warfarin + TMP-SMX',a:'INR jumps and bleeding',t:'inr',x:'Sulfamethoxazole inhibits CYP2C9, which clears the more potent S-warfarin.'},
+{n:'Warfarin + fluconazole',a:'INR jumps and bleeding',t:'inr',x:'Fluconazole inhibits CYP2C9, raising S-warfarin levels; recheck the INR within days.'},
+{n:'Sildenafil + isosorbide mononitrate',a:'Severe hypotension',t:'bp',x:'Both raise cGMP and dilate vessels; PDE-5 inhibitors are contraindicated with any nitrate.'},
+{n:'Sertraline + linezolid',a:'Serotonin syndrome',t:'sero',x:'Linezolid is a reversible MAO inhibitor, so it stacks with SSRI serotonin effects.'},
+{n:'Lisinopril + spironolactone',a:'Hyperkalemia',t:'K',x:'Less aldosterone plus aldosterone receptor block both cut potassium excretion; check potassium and renal function.'},
+{n:'Allopurinol + azathioprine',a:'Severe bone marrow suppression',t:'marrow',x:'Xanthine oxidase breaks down mercaptopurine; blocking it builds up active drug, so azathioprine is cut to about a quarter of the dose.'},
+{n:'Methotrexate + TMP-SMX',a:'Pancytopenia',t:'marrow',x:'Two antifolates together, and trimethoprim slows methotrexate excretion.'},
+{n:'Clopidogrel + omeprazole',a:'Weaker antiplatelet effect',t:'',x:'Omeprazole inhibits CYP2C19, the enzyme that activates clopidogrel; pantoprazole is the usual swap.'},
+{n:'Lithium + hydrochlorothiazide',a:'Lithium toxicity',t:'',x:'Thiazides cut lithium clearance, raising levels; NSAIDs and ACE inhibitors do the same.'},
+{n:'Levothyroxine + calcium carbonate',a:'Less levothyroxine absorbed',t:'',x:'Calcium binds levothyroxine in the gut; separate the doses by at least 4 hours.'},
+{n:'Ciprofloxacin + tizanidine',a:'Marked hypotension and sedation',t:'bp',x:'Ciprofloxacin inhibits CYP1A2, raising tizanidine exposure about tenfold; the label lists it as contraindicated.'},
+{n:'Digoxin + amiodarone',a:'Digoxin toxicity',t:'',x:'Amiodarone cuts digoxin clearance and can nearly double levels; reduce digoxin (often by half) and check levels.'},
+{n:'Oxycodone + alprazolam',a:'Respiratory depression and death',t:'resp',x:'Additive CNS depression carries an FDA boxed warning for opioids with benzodiazepines.'},
+{n:'Amiodarone + levofloxacin',a:'QT prolongation and torsades',t:'qt',x:'Two QT-prolonging drugs add up; correct potassium and magnesium and monitor the ECG.'},
+{n:'Metformin + IV iodinated contrast',a:'Lactic acidosis in reduced eGFR',t:'',x:'Contrast can cause acute kidney injury and metformin accumulates; hold it around the study in eGFR 30 to 60 and restart after 48 hours if renal function is stable.'},
+{n:'Apixaban + rifampin',a:'Lower apixaban levels and clot risk',t:'',x:'Rifampin strongly induces CYP3A4 and P-gp, cutting apixaban exposure; avoid the combination.'},
+{n:'Diltiazem + metoprolol',a:'Bradycardia and AV block',t:'',x:'Both slow AV nodal conduction, so the effects add, especially in older adults.'},
+{n:'Sacubitril-valsartan + lisinopril',a:'Angioedema',t:'',x:'Neprilysin and ACE both break down bradykinin; stop the ACE inhibitor at least 36 hours before starting sacubitril-valsartan.'},
+{n:'Ibuprofen + lisinopril + furosemide',a:'Acute kidney injury ("triple whammy")',t:'',x:'NSAIDs narrow the afferent arteriole, ACE inhibitors relax the efferent and diuretics cut volume, so GFR falls.'}
+];
+const BOARDS={shift:['cls','ae','ix'],cls:['cls','cls','cls'],ae:['ae','ae','ae'],ix:['ix','ix','ix']};
+const LABEL={cls:'Match the class',ae:'Match the hallmark adverse effect',ix:'Match the interaction to what happens'};
+const RIGHT={cls:'Class',ae:'Adverse effect',ix:'What happens'};
+const LEFT={cls:'Drug',ae:'Drug',ix:'Combination'};
+const KEY='drug-matchup-best';
+let best={};try{best=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){best={}}
+let S;
+const $=id=>document.getElementById(id);
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function pick(pool,used,n){
+ const out=[],tags=new Set(),ans=new Set();
+ for(const it of shuf(pool)){
+  if(out.length===n)break;
+  if(used.has(it.n))continue;
+  const tg=it.t.split(' ').filter(Boolean);
+  if(tg.some(t=>tags.has(t)))continue;
+  if(ans.has(it.a))continue;
+  tg.forEach(t=>tags.add(t));ans.add(it.a);out.push(it);
+ }
+ return out;
+}
+function newBoard(){
+ const k=BOARDS[S.mode][S.b];
+ const pool=k==='ix'?I:D;let items=pick(pool,S.used,5);if(items.length<5)items=pick(pool,new Set(),5);
+ items.forEach(it=>S.used.add(it.n));
+ S.pairs=items.map((it,i)=>({id:i,n:it.n,r:k==='cls'?it.c:it.a,x:it.x,c:it.c,done:false}));
+ S.left=shuf(S.pairs.map(p=>p.id));S.right=shuf(S.pairs.map(p=>p.id));
+ S.kind=k;S.sel=null;S.t0=Date.now();S.total+=S.pairs.length;
+}
+function start(mode){
+ S={mode:mode||'shift',b:0,score:0,streak:0,maxStreak:0,ok:0,bad:0,miss:[],used:new Set(),note:null,over:false,total:0};
+ newBoard();render();
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function render(){
+ document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===S.mode));
+ $('sc').textContent=S.score;$('sk').textContent=S.streak;$('bs').textContent=best[S.mode]||0;
+ const g=$('game');
+ if(S.over){
+  const acc=S.ok+S.bad?Math.round(100*S.ok/(S.ok+S.bad)):0;
+  const nb=S.score>=(best[S.mode]||0)&&S.score>0;
+  g.innerHTML=`<section class="end"><h2>${nb?'New best: ':'Shift over: '}${S.score} points</h2>
+  <p>${S.bad===0?'A clean shift with no wrong picks.':S.bad===1?'One wrong pick. Here it is again:':'Here are the pairs that tripped you up:'}</p>
+  <div class="big"><div><b>${acc}%</b><span>First-try accuracy</span></div><div><b>${S.ok}/${S.total}</b><span>Pairs matched</span></div><div><b>${S.maxStreak}</b><span>Longest streak</span></div></div>
+  ${S.miss.length?`<ul class="miss">${S.miss.map(m=>`<li><b>${esc(m.n)}</b>: ${esc(m.r)}. ${esc(m.x)}</li>`).join('')}</ul>`:''}
+  <div class="btns"><button class="btn" id="again">Play again</button>${['shift','cls','ae','ix'].filter(m=>m!==S.mode).map(m=>`<button class="btn alt" data-go="${m}">${$('m-'+m).textContent}</button>`).join('')}</div></section>`;
+  return;
+ }
+ const P=id=>S.pairs[id];
+ g.innerHTML=`<div class="bar"><h2>Board ${S.b+1} of 3: ${LABEL[S.kind]}</h2><div class="pips" aria-label="Pairs matched">${S.pairs.map(p=>`<span class="pip${p.done?' on':''}"></span>`).join('')}</div></div>
+ <div class="board"><div class="col"><p class="colh">${LEFT[S.kind]}</p>${S.left.map(id=>{const p=P(id);return `<button class="cd rx${p.done?' ok':''}${S.sel&&S.sel.s==='l'&&S.sel.id===id?' sel':''}" data-s="l" data-id="${id}" ${p.done?'aria-disabled="true"':''}><span class="lab"><span>Rx</span><span>${S.kind==='ix'?'combo':'#'+(id+1)}</span></span><span class="nm">${esc(p.n)}</span></button>`}).join('')}</div>
+ <div class="col"><p class="colh">${RIGHT[S.kind]}</p>${S.right.map(id=>{const p=P(id);return `<button class="cd ans${p.done?' ok':''}${S.sel&&S.sel.s==='r'&&S.sel.id===id?' sel':''}" data-s="r" data-id="${id}" ${p.done?'aria-disabled="true"':''}>${esc(p.r)}</button>`}).join('')}</div></div>
+ <div class="note" aria-live="polite">${S.note?`<h3>${esc(S.note.h)} <span class="pts">${esc(S.note.pts)}</span></h3><p>${esc(S.note.x)}</p>`:`<h3>Pharmacist's note</h3><p>Pick any card on either side, then its partner. Each match earns 100 points plus a streak bonus; a wrong pick costs 25 and resets the streak. Clear a board fast for a speed bonus.</p>`}</div>`;
+}
+function tap(s,id){
+ const p=S.pairs[id];if(!p||p.done)return;
+ if(!S.sel||S.sel.s===s){S.sel={s,id};render();return}
+ const other=S.sel;S.sel=null;
+ if(other.id===id){
+  p.done=true;S.ok++;const bonus=20*Math.min(S.streak,5);S.streak++;S.maxStreak=Math.max(S.maxStreak,S.streak);
+  const pts=100+bonus;S.score+=pts;
+  S.note={h:S.kind==='ix'?p.n:`${p.n}: ${p.c}`,pts:`+${pts}`,x:p.x};
+  if(S.pairs.every(q=>q.done)){
+   const secs=Math.round((Date.now()-S.t0)/1000),sp=Math.max(0,60-secs)*5;S.score+=sp;
+   S.note.pts+=sp?`, board cleared in ${secs}s: +${sp} speed bonus`:`, board cleared in ${secs}s`;
+   S.b++;
+   if(S.b<3){const n=S.note;render();setTimeout(()=>{newBoard();S.note=n;render()},900);return}
+   S.over=true;if(S.score>(best[S.mode]||0)){best[S.mode]=S.score;try{localStorage.setItem(KEY,JSON.stringify(best))}catch(e){}}
+   render();return;
+  }
+  render();
+ }else{
+  S.bad++;S.streak=0;S.score=Math.max(0,S.score-25);
+  const drug=S.pairs[other.s==='l'?other.id:id];
+  if(!S.miss.find(m=>m.n===drug.n))S.miss.push({n:drug.n,r:drug.r,x:drug.x});
+  S.note={h:'Not a match',pts:'-25',x:`Keep going: ${drug.n} pairs with something else on this board.`};
+  render();
+  const el=document.querySelector(`.cd[data-s="${s}"][data-id="${id}"]`);if(el)el.classList.add('no');
+ }
+}
+$('game').addEventListener('click',e=>{
+ const go=e.target.closest('[data-go]');if(go){start(go.dataset.go);return}
+ if(e.target.closest('#again')){start(S.mode);return}
+ const c=e.target.closest('.cd');if(!c||S.over)return;
+ tap(c.dataset.s,+c.dataset.id);
+});
+$('modes').addEventListener('click',e=>{const b=e.target.closest('button');if(b)start(b.dataset.m)});
+$('tD').tBodies[0].innerHTML=D.map(d=>`<tr><td>${esc(d.n)}</td><td data-l="Class">${esc(d.c)}</td><td data-l="Hallmark">${esc(d.a)}. ${esc(d.x)}</td></tr>`).join('');
+$('tI').tBodies[0].innerHTML=I.map(d=>`<tr><td>${esc(d.n)}</td><td data-l="Result">${esc(d.a)}</td><td data-l="Why">${esc(d.x)}</td></tr>`).join('');
+const boot=data=>start(data&&data.mode);
+window.claude?.hot?.snapshot?.(()=>({mode:S?S.mode:'shift'}));
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+window.__dm={D,I,pick,get S(){return S},tap,start};
+}
+</script>
+</body>
+</html>
